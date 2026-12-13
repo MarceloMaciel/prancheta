@@ -14,42 +14,117 @@
 
 **Decisão no fim da sprint:** *go* (segue com Tauri) ou *no-go* (troca para Flutter). Registrar em arquitetura.md §13.
 
+**Critério go/no-go:** S1.1, S1.2 e S1.3 (parte Android) são **bloqueantes**: se algum não funcionar no aparelho real depois de um esforço razoável, é *no-go*. S1.4–S1.6 só pesam se exigirem gambiarra grande (ex.: TipTap inutilizável no WebView sem alternativa).
+
+**Ordem de ataque (por risco):**
+
+| Dia | Foco | Em paralelo |
+|---|---|---|
+| 1 | Esqueleto Tauri Android + S1.1 (deixar o teste de 30 min e de reinício rodando) | D1.1 |
+| 2 | S1.2 + verificar S1.1 | S1.4 |
+| 3 | S1.3 (desktop e Android) | D1.2 |
+| 4 | S1.5, S1.6 (decide F1.4), F1.1 | D1.3 |
+| 5 | F1.3, F1.2 (só lint e testes), decisão go/no-go | D1.3 |
+
+**Pré-requisitos do usuário:** aparelho Android real com depuração USB; Android Studio/SDK/NDK; projeto no Google Cloud com tela de consentimento "Externo" e escopo `drive.file` (antes do dia 3); pacote offline pt-BR de reconhecimento de voz instalado (antes do dia 2); arquivo da Prancheta criado no Penpot.
+
 ### Spike (código descartável, em `spikes/`)
 
+- [ ] **S0 Esqueleto do spike** (pré-requisito de S1.1–S1.6)
+  - [ ] criar `spikes/tauri` com `create-tauri-app` (TS, sem framework), rodando no desktop
+  - [ ] `tauri android init` + build e instalação no aparelho real
+  - [ ] esqueleto de plugin Tauri em Kotlin (`spikes/tauri/plugins/`) chamado do frontend com um "ping"
+  - Riscos: toolchain Android no Windows (NDK, JDK, variáveis de ambiente) costuma comer meio dia.
 - [ ] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`.
   - Dispara no minuto certo com a tela apagada há 30+ min
   - Dispara depois de reiniciar o celular
   - Funciona no seu aparelho real (anotar marca e modelo)
+  - Tarefas:
+    - [ ] plugin `alarmes`: `agendar(id, quando, titulo)`, `cancelar(id)`, `listar()`, com `setAlarmClock()` + `BroadcastReceiver` que mostra notificação
+    - [ ] permissões: `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM`, `POST_NOTIFICATIONS`, pedido de ignorar otimização de bateria
+    - [ ] persistir alarmes agendados (SharedPreferences no spike) e reagendar em `RECEIVE_BOOT_COMPLETED`
+    - [ ] teste manual: tela apagada 30+ min, reinício, app fechado pelo multitarefa; anotar resultados aqui
+  - Camada: `spikes/tauri/plugins/alarmes` (vira `plugins/android-alarmes` na A4.4)
+  - Riscos: fabricantes com otimização agressiva (Xiaomi, Samsung); `USE_EXACT_ALARM` só é aceito para apps de alarme/calendário (ok, sem loja); o boot receiver não roda até o app ser aberto uma vez após a instalação.
 - [ ] **S1.2 Voz no Android**: plugin Kotlin com `SpeechRecognizer`.
   - Fala "dentista sexta às duas da tarde" e o texto chega ao frontend
   - Funciona em modo avião (pacote offline pt-BR instalado)
   - Mede a latência da fala até o texto
+  - Tarefas:
+    - [ ] plugin `voz`: `ouvir()` com `EXTRA_PREFER_OFFLINE` e `pt-BR`, eventos de parcial/final/erro para o frontend
+    - [ ] permissão `RECORD_AUDIO` + mensagem quando não houver reconhecedor/pacote offline
+    - [ ] medir latência (fim da fala → texto final) em 10 frases; testar em modo avião
+  - Camada: `spikes/tauri/plugins/voz`
+  - Riscos: `SpeechRecognizer` precisa rodar na main thread; no Android 13+ o reconhecimento on-device (`createOnDeviceSpeechRecognizer`) pode se comportar diferente do padrão; Samsung pode usar outro motor como padrão.
 - [ ] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API).
   - Grava e lê um arquivo numa pasta criada pelo app, nos dois
   - Confirma o comportamento do refresh token em "Teste" e "Em produção"
+  - Tarefas:
+    - [ ] desktop: PKCE + navegador do sistema + servidor loopback em `127.0.0.1` (Rust ou plugin existente; avaliar dependência)
+    - [ ] desktop: criar pasta, gravar e ler arquivo via Drive REST (`drive.file`)
+    - [ ] Android: plugin `google-auth` com Authorization API (Play Services) devolvendo access token
+    - [ ] Android: gravar e ler o mesmo arquivo
+    - [ ] publicar o app "Em produção" e confirmar que o refresh token não expira em 7 dias (verificação só fecha na sprint 2; registrar a data)
+    - [ ] tokens no keystore (mesmo no spike, para validar o caminho: Windows Credential Manager / Android Keystore)
+  - Camada: `spikes/tauri/plugins/google-auth` + `spikes/tauri/src-tauri`
+  - Riscos: a Authorization API no Android não devolve refresh token da mesma forma que o desktop (pode exigir `serverAuthCode` ou re-autorização silenciosa); o teste de 7 dias não cabe na sprint.
 - [ ] **S1.4 SQLite no Tauri**: CRUD + 1 migração, no Android e no desktop.
+  - [ ] `tauri-plugin-sql` com uma tabela, CRUD pelo frontend e uma migração v2 (nova coluna)
+  - [ ] rodar no desktop e no Android; conferir onde o arquivo do banco fica
+  - Camada: `spikes/tauri`
+  - Riscos: baixo. Dúvida: plugin SQL do Tauri vs. `rusqlite` próprio (controle de transações para a camada de operações).
 - [ ] **S1.5 Pasta no Android (SAF)**: lê e escreve numa pasta escolhida pelo usuário.
+  - [ ] plugin `saf`: `escolherPasta()` com `ACTION_OPEN_DOCUMENT_TREE` + permissão persistente
+  - [ ] `listar`, `ler`, `escrever`, `apagar` (mesma forma do `ProvedorArmazenamento`)
+  - [ ] confirmar que a permissão sobrevive a reinício do app e do aparelho
+  - Camada: `spikes/tauri/plugins/saf`
+  - Riscos: lentidão do `DocumentFile` com muitos arquivos (os logs vão gerar muitos).
 - [ ] **S1.6 Editor**: TipTap no WebView do Android, digitação fluida numa nota de ~5.000 palavras.
-- [ ] **S1.7 Servidor LAN**: o desktop expõe HTTP na LAN e o celular faz GET/POST.
+  - [ ] TipTap com StarterKit + checklist numa página de ~5.000 palavras
+  - [ ] digitar no meio e no fim do texto no aparelho real; teclado com autocorreção e sugestões (Gboard/Samsung)
+  - [ ] montar a mesma página em React e em Svelte para alimentar F1.4
+  - Camada: `spikes/tauri`
+  - Riscos: composição de IME (teclados Android) no ProseMirror é fonte conhecida de bugs.
+- [-] **S1.7 Servidor LAN**: movido para a sprint 7 como **L7.0** (2026-12-13). Não pesa no go/no-go.
 
 ### Fundação
 
 - [ ] **F1.1** Monorepo pnpm com `apps/app` e `packages/{dominio,parser,sync,cripto}`, com lint, formatação e testes (Vitest).
-- [ ] **F1.2** CI gera APK, instalador Windows e AppImage.
+  - [ ] `pnpm-workspace.yaml` com `apps/*`, `packages/*`, `plugins/*` (`spikes/*` fora do workspace)
+  - [ ] pacotes TS puros com `tsconfig` base, Vitest e um teste de exemplo cada
+  - [ ] lint e formatação (avaliar Biome — uma dependência só — contra ESLint + Prettier)
+  - [ ] `apps/app` só depois do go/no-go (com Tauri ou Flutter); antes, só os pacotes puros
+  - Riscos: com Flutter, a lógica de domínio vira Dart e os pacotes TS se perdem. Por isso F1.1 vem depois dos spikes bloqueantes (dia 4).
+- [ ] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
+  - [ ] GitHub Actions: lint + testes dos pacotes em todo push
 - [ ] **F1.3** Esquema SQLite v1 com UUIDv7, HLC por campo, apagamento lógico e ordem fracionária.
+  - [ ] SQL de migração v1 para as entidades de §3.2 (`espaco`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao`
+  - [ ] decidir onde guardar o HLC por campo (coluna JSON `hlc` por linha vs. tabela `campo_hlc`); registrar em §13
+  - [ ] utilitários TS puros com testes: UUIDv7, HLC (gerar, comparar, receber), índice fracionário
+  - Camada: `packages/dominio` (esquema) e `packages/sync` (HLC)
+  - Riscos: a forma do HLC por campo afeta toda a sprint 3; vale meia hora de discussão antes.
 - [ ] **F1.4** Escolher React ou Svelte (registrar o motivo).
+  - [ ] decidir com base em S1.6 (integração TipTap, tamanho do bundle, fluidez no Android); registrar em §13
 
 ### Design (em paralelo, até 2 dias)
 
 - [ ] **D1.1** Arquitetura de informação: lista de telas e navegação (texto).
+  - [ ] lista de telas do MVP e navegação celular (abas) vs. desktop (barra lateral), em `docs/telas.md`
 - [ ] **D1.2** Tokens no Penpot (cores, tipografia, espaçamentos, raios, claro e escuro), exportados para `design/tokens`.
+  - [ ] paleta sem vermelho para atraso (princípio 2), claro e escuro, contraste AA
+  - [ ] exportar para `design/tokens` como JSON + variáveis CSS
 - [ ] **D1.3** Telas para celular e desktop: Hoje, Captura (texto + voz), Caixa de entrada, Detalhe da tarefa.
+  - [ ] priorizar Caixa de entrada e Detalhe da tarefa (usados na sprint 2); Hoje e Captura podem fechar na sprint 2
+  - Atenção: as telas da sprint 2 não estão no D1.3 e precisam ser desenhadas nesta sprint: lista de tarefas com Hoje/Esta semana/Algum dia, editor de recorrência (3 tipos), sugestão gentil de adiamento
 
 ---
 
 ## Sprint 2 — Tarefas
 
 **Objetivo:** usar a Prancheta para as próprias tarefas no PC e no celular, ainda sem sync.
+
+- [ ] **F2.0** CI gera APK (debug assinado), instalador Windows e AppImage. *(Veio da F1.2.)*
+  - Riscos: build Android no CI é lento e chato de configurar; depende de `apps/app` existir.
 
 - [ ] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
   - Concluir tem desfazer. Apagar é lógico.
@@ -132,6 +207,9 @@
 
 **Objetivo:** sincronizar com o PC sem nuvem e confiar nos próprios dados.
 
+- [ ] **L7.0** Servidor LAN: o desktop expõe HTTP na LAN e o celular faz GET/POST. *(Veio da S1.7.)*
+  - [ ] servidor HTTP mínimo em Rust no desktop (escolher lib leve; questionar dependência)
+  - [ ] confirmar firewall do Windows e permissão de rede local no Android (cleartext na LAN)
 - [ ] **L7.1** Pareamento por QR code (desktop mostra, celular escaneia).
 - [ ] **L7.2** Como usuário, com os dois aparelhos ligados na mesma rede, quero tocar em "Sincronizar com PC" e trocar os dados.
 - [ ] **R7.1** Compactação de logs e snapshots.
