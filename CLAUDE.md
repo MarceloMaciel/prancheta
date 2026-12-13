@@ -6,6 +6,7 @@ App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldad
 
 - **[docs/arquitetura.md](docs/arquitetura.md)**: decisões técnicas e de produto. **São vinculantes.** Se algo precisar mudar, proponha e registre no §13.
 - **[docs/backlog.md](docs/backlog.md)**: sprints, histórias e critérios de aceite. É a única fonte de tarefas.
+- **[docs/ambiente.md](docs/ambiente.md)**: como preparar a máquina (Rust, Android SDK/NDK, variáveis, celular).
 
 ## Skills do projeto
 

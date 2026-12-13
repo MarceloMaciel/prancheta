@@ -30,10 +30,11 @@
 
 ### Spike (código descartável, em `spikes/`)
 
-- [ ] **S0 Esqueleto do spike** (pré-requisito de S1.1–S1.6)
-  - [ ] criar `spikes/tauri` com `create-tauri-app` (TS, sem framework), rodando no desktop
-  - [ ] `tauri android init` + build e instalação no aparelho real
-  - [ ] esqueleto de plugin Tauri em Kotlin (`spikes/tauri/plugins/`) chamado do frontend com um "ping"
+- [x] **S0 Esqueleto do spike** (pré-requisito de S1.1–S1.6) *(concluído em 2026-12-13)*
+  - [x] criar `spikes/tauri` com `create-tauri-app` (TS, sem framework), rodando no desktop *(ping respondendo no desktop)*
+  - [x] `tauri android init` + build e instalação no aparelho real *(`tauri android dev` no aparelho)*
+  - [x] esqueleto de plugin Tauri em Kotlin (`spikes/tauri/plugins/ping`) chamado do frontend com um "ping" *(resposta do Kotlin no aparelho)*
+  - Notas: o logcat mostra `E GPUAUX ... Null anb` em vermelho; é ruído do driver de GPU do aparelho, não do app.
   - Riscos: toolchain Android no Windows (NDK, JDK, variáveis de ambiente) costuma comer meio dia.
 - [ ] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`.
   - Dispara no minuto certo com a tela apagada há 30+ min
