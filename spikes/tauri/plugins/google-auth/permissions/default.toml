@@ -1,0 +1,5 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Permissões padrão do plugin google-auth (spike S1.3)"
+permissions = ["allow-autorizar", "allow-drive-teste"]

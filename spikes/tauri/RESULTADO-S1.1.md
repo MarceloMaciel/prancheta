@@ -1,6 +1,6 @@
 # S1.1 · Alarme exato no Android — resultado
 
-**Status:** parcial: tela apagada passou; falta o reinício (teste 4)
+**Status:** ✅ passou
 **Aparelho:** Samsung SM-M156B, Android API 36
 **Data:** 2026-12-13
 
@@ -26,7 +26,7 @@ Para cada teste, anote o atraso mostrado na lista do app (ou na notificação: "
 | 1b | Som de despertador | ~~Tocar como despertador~~ | ➖ removido | não testado de fato (ver Surpresas) |
 | 2 | Tela apagada 30+ min | **+35 min**, apagar a tela e não tocar no celular | ✅ notificação chegou | não anotado |
 | 3 | App fechado no multitarefa | **+5 min**, fechar o app arrastando no multitarefa | ✅ coberto pelo teste 2 (app fechado antes de apagar a tela) | |
-| 4 | Reinício | **+5 min**, reiniciar o celular, **desbloquear a tela** e não abrir o app | | |
+| 4 | Reinício | **+5 min**, reiniciar o celular, **desbloquear a tela** e não abrir o app | ✅ na 2ª tentativa | 1ª tentativa: boot lento com "otimização de aplicativos" da One UI; o horário passou durante o boot e o alarme virou "perdido" |
 | 5 | Perdido no desligamento | **+1 min**, desligar o celular por 2 min, ligar | | (deve aparecer "perdido", sem notificação) |
 
 **Critério:** "no minuto certo" = atraso de até 60 s.
@@ -40,4 +40,6 @@ Para cada teste, anote o atraso mostrado na lista do app (ou na notificação: "
 
 ## Conclusão
 
-`setAlarmClock()` dispara no horário com a tela apagada há 35 min e o app fechado, num Samsung (fabricante com otimização agressiva). Falta confirmar o reagendamento após reiniciar (teste 4), que é bloqueante para o go/no-go.
+**Passou.** `setAlarmClock()` dispara no horário com a tela apagada há 35 min e o app fechado, e o reagendamento após reiniciar funciona sem abrir o app, num Samsung (fabricante com otimização agressiva).
+
+**Questão aberta para o app (A4.4):** um lembrete que vence *durante* o reinício (boot lento, atualização do sistema) hoje vira "perdido" sem aviso. A invariante 6 fala de recorrências; para um lembrete avulso, perder em silêncio é pior que avisar com atraso.

@@ -216,6 +216,92 @@ async function ligarEventosVoz() {
   }
 }
 
+// ---------- S1.3 · Google Drive (desktop) ----------
+
+type EstadoGoogle = { credenciais: boolean; conectado: boolean; obtidoEm: number | null };
+
+type ResultadoDrive = {
+  pastaId: string;
+  arquivoId: string;
+  arquivoNovo: boolean;
+  gravado: string;
+  lido: string;
+  iguais: boolean;
+  ms: number;
+};
+
+function googleMsg(texto: string) {
+  $("#google-msg").textContent = texto;
+}
+
+function mostrarEstadoGoogle(e: EstadoGoogle) {
+  const item = (ok: boolean, texto: string) => `<li>${ok ? "✅" : "❌"} ${texto}</li>`;
+  let obtido = "";
+  if (e.obtidoEm) {
+    const dias = ((Date.now() - e.obtidoEm) / 86_400_000).toFixed(1);
+    obtido = ` (token obtido em ${new Date(e.obtidoEm).toLocaleString("pt-BR")}, há ${dias} dias)`;
+  }
+  $("#google-estado").innerHTML =
+    item(e.credenciais, "Credenciais do cliente OAuth") + item(e.conectado, `Conectado ao Google${obtido}`);
+}
+
+async function google<T>(comando: string, aguardando?: string): Promise<T | undefined> {
+  googleMsg(aguardando ?? "");
+  try {
+    const r = await invoke<T>(comando);
+    googleMsg("");
+    return r;
+  } catch (erro) {
+    googleMsg(String(erro));
+    return undefined;
+  }
+}
+
+/** No Android os comandos do desktop não existem; o S1.3 vai pelo plugin google-auth. */
+let googleAndroid = false;
+
+type AutorizacaoAndroid = { autorizado: boolean; interativo: boolean; escopos: string };
+
+async function atualizarEstadoGoogle() {
+  try {
+    mostrarEstadoGoogle(await invoke<EstadoGoogle>("google_estado"));
+  } catch {
+    googleAndroid = true;
+    $("#google-sair").hidden = true;
+    $("#google-estado").innerHTML =
+      "<li>Android: autorização pelo Google Play Services (sem refresh token no app).</li>";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  $("#google-entrar").addEventListener("click", async () => {
+    if (googleAndroid) {
+      const a = await google<AutorizacaoAndroid>("plugin:google-auth|autorizar", "Aguardando o Google…");
+      if (a) $("#google-estado").innerHTML =
+        `<li>${a.autorizado ? "✅ Autorizado" : "❌ Sem token"}${a.interativo ? " (com consentimento)" : " (silencioso)"}</li>`;
+      return;
+    }
+    const e = await google<EstadoGoogle>("google_entrar", "Continue no navegador…");
+    if (e) mostrarEstadoGoogle(e);
+  });
+  $("#google-sair").addEventListener("click", async () => {
+    const e = await google<EstadoGoogle>("google_sair");
+    if (e) mostrarEstadoGoogle(e);
+  });
+  $("#google-testar").addEventListener("click", async () => {
+    const comando = googleAndroid ? "plugin:google-auth|drive_teste" : "google_drive_teste";
+    const r = await google<ResultadoDrive & { lidoAntes?: string; pastaNova?: boolean }>(comando, "Falando com o Drive…");
+    if (!r) return;
+    $("#google-resultado").textContent =
+      `${r.iguais ? "✅ Lido igual ao gravado" : "❌ Lido diferente do gravado"} (${r.ms} ms)\n` +
+      (r.pastaNova === undefined ? "" : `Pasta ${r.pastaNova ? "criada agora" : "já existia"}\n`) +
+      `Arquivo ${r.arquivoNovo ? "criado" : "atualizado"}: ${r.arquivoId}\n` +
+      (r.lidoAntes ? `Antes:   ${r.lidoAntes}\n` : "") +
+      `Gravado: ${r.gravado}\nLido:    ${r.lido}`;
+  });
+  atualizarEstadoGoogle();
+});
+
 window.addEventListener("DOMContentLoaded", () => {
   const saida = $("#ping-resultado");
   $("#ping").addEventListener("click", () => ping(saida));

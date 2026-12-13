@@ -299,6 +299,8 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 
 **Fonte única:** o agendamento de alarmes é recalculado a partir do banco (idempotente) após sync, boot e alterações.
 
+**Lembrete que venceu com o aparelho fora do ar** (reinício lento, atualização do sistema, bateria acabou): ao religar, o boot receiver avisa **sem precisar abrir o app**, com uma notificação simples "Era para 14h05", sem vermelho nem tom de cobrança. Vários vencidos viram **uma** notificação só ("3 lembretes enquanto o celular estava desligado"), e de uma recorrência só vale a ocorrência mais recente (invariante 6). O `BOOT_COMPLETED` só chega após o primeiro desbloqueio; tratar `LOCKED_BOOT_COMPLETED` com `directBootAware` para não depender disso.
+
 ---
 
 ## 8. Calendários externos (somente leitura)
@@ -401,3 +403,4 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-13 | Áreas só arquivam, nunca apagam; Pessoal e Trabalho com IDs fixos | Evita item órfão e áreas duplicadas na primeira sync |
 | 2026-12-13 | **Lembrete toca como notificação comum**, não como despertador; notificação em tela cheia sai do MVP | Decisão do autor depois do spike S1.1 |
 | 2026-12-13 | **Voz usa o motor padrão do sistema** (`createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`); confiança do motor é ignorada | Spike S1.2: mais rápido e mais preciso que o motor no aparelho; confiança sempre 0.00 |
+| 2026-12-13 | **Lembrete vencido durante desligamento/reinício avisa atrasado** ao religar ("Era para 14h05"), sem abrir o app, agrupado numa notificação só; não some em silêncio | Decisão do autor após o spike S1.1: perder um lembrete em silêncio é pior que avisar com atraso |

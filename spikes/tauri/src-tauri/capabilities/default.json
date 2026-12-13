@@ -7,6 +7,7 @@
     "core:default",
     "ping:default",
     "alarmes:default",
-    "voz:default"
+    "voz:default",
+    "google-auth:default"
   ]
 }

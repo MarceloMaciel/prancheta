@@ -1,0 +1,4 @@
+// Usado só quando o plugin é aberto sozinho no Android Studio.
+// Dentro do app, o tauri.settings.gradle inclui este módulo.
+include ':tauri-android'
+project(':tauri-android').projectDir = new File('./.tauri/tauri-api')

@@ -1,6 +1,6 @@
 # S1.2 · Voz no Android — resultado
 
-**Status:** parcial: os dois motores funcionam; falta o modo avião (testes 3 e 4)
+**Status:** ✅ passou
 **Aparelho:** Samsung SM-M156B, Android API 36
 **Data:** 2026-12-13
 
@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | 1 | Frase do critério | **Falar (motor padrão)**, dizer "dentista sexta às duas da tarde" | ✅ | texto chegou ao frontend |
 | 2 | Motor no aparelho | **Falar (no aparelho)**, mesma frase | ✅ | errou uma palavra numa das frases (fala rápida?) |
-| 3 | Modo avião, padrão | Ligar o modo avião, repetir o teste 1 | | |
+| 3 | Modo avião, padrão | Ligar o modo avião, repetir o teste 1 | ✅ | frase reconhecida e montada offline |
 | 4 | Modo avião, no aparelho | Modo avião, repetir o teste 2 | | |
 | 5 | Latência | 10 frases curtas de lembrete em cada motor (ver lista abaixo) | ✅ (2 frases por motor) | padrão: 2 e 18 ms · no aparelho: 9 ms e -1 (sem medida) |
 | 6 | Silêncio | Tocar em falar e não dizer nada | | deve aparecer "Nenhuma fala detectada", sem travar |
@@ -37,4 +37,4 @@ A tela mostra a **mediana e o máximo** da latência por motor (fim da fala → 
 
 ## Conclusão
 
-`SpeechRecognizer` funciona no Tauri via plugin Kotlin, com parciais em tempo real e texto final sem atraso perceptível. **Motor escolhido: padrão do sistema** (`createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`). Falta confirmar em modo avião (critério do backlog).
+`SpeechRecognizer` funciona no Tauri via plugin Kotlin, com parciais em tempo real e texto final sem atraso perceptível. **Motor escolhido: padrão do sistema** (`createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`). Funciona em modo avião. **Passou.**

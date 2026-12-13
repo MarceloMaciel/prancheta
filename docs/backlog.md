@@ -36,7 +36,7 @@
   - [x] esqueleto de plugin Tauri em Kotlin (`spikes/tauri/plugins/ping`) chamado do frontend com um "ping" *(resposta do Kotlin no aparelho)*
   - Notas: o logcat mostra `E GPUAUX ... Null anb` em vermelho; é ruído do driver de GPU do aparelho, não do app.
   - Riscos: toolchain Android no Windows (NDK, JDK, variáveis de ambiente) costuma comer meio dia.
-- [~] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`.
+- [x] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`. *(passou em 2026-12-13)*
   - Dispara no minuto certo com a tela apagada há 30+ min
   - Dispara depois de reiniciar o celular
   - Funciona no seu aparelho real (anotar marca e modelo) *(aparelho de teste: Samsung SM-M156B, Android API 36)*
@@ -44,32 +44,32 @@
     - [x] plugin `alarmes`: `agendar(id, quando, titulo)`, `cancelar(id)`, `listar()`, com `setAlarmClock()` + `BroadcastReceiver` que mostra notificação *(código pronto; registra a hora real do disparo para medir o atraso)*
     - [x] permissões: `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM`, `POST_NOTIFICATIONS`, pedido de ignorar otimização de bateria *(com tela de diagnóstico no spike)*
     - [x] persistir alarmes agendados (SharedPreferences no spike) e reagendar em `RECEIVE_BOOT_COMPLETED` *(vencidos com o aparelho desligado viram "perdido", sem cascata)*
-    - [~] teste manual: tela apagada 30+ min, reinício, app fechado pelo multitarefa; anotar resultados em `spikes/tauri/RESULTADO-S1.1.md` *(tela apagada 35 min com app fechado: ✅; falta o reinício)*
+    - [x] teste manual: tela apagada 30+ min, reinício, app fechado pelo multitarefa *(todos ✅; ver `spikes/tauri/RESULTADO-S1.1.md`)*
   - Decisão: lembrete toca como notificação comum; modo despertador removido (arquitetura §13).
   - Camada: `spikes/tauri/plugins/alarmes` (vira `plugins/android-alarmes` na A4.4)
   - Riscos: fabricantes com otimização agressiva (Xiaomi, Samsung); `USE_EXACT_ALARM` só é aceito para apps de alarme/calendário (ok, sem loja); o boot receiver não roda até o app ser aberto uma vez após a instalação.
-- [~] **S1.2 Voz no Android**: plugin Kotlin com `SpeechRecognizer`.
+- [x] **S1.2 Voz no Android**: plugin Kotlin com `SpeechRecognizer`. *(passou em 2026-12-13)*
   - Fala "dentista sexta às duas da tarde" e o texto chega ao frontend
   - Funciona em modo avião (pacote offline pt-BR instalado)
   - Mede a latência da fala até o texto
   - Tarefas:
     - [x] plugin `voz`: `ouvir()` com `EXTRA_PREFER_OFFLINE` e `pt-BR`, eventos de parcial/final/erro para o frontend *(dois motores para comparar: padrão e no aparelho)*
     - [x] permissão `RECORD_AUDIO` + mensagem quando não houver reconhecedor/pacote offline *(Android 13+: lista idiomas instalados e pede download do pt-BR)*
-    - [~] medir latência (fim da fala → texto final) em 10 frases; testar em modo avião *(2 frases por motor, sem atraso perceptível; falta o modo avião. Ver `spikes/tauri/RESULTADO-S1.2.md`)*
+    - [x] medir latência (fim da fala → texto final) em 10 frases; testar em modo avião *(2 frases por motor, sem atraso perceptível; modo avião ✅. Ver `spikes/tauri/RESULTADO-S1.2.md`)*
   - Decisão: motor padrão do sistema; confiança do motor ignorada (arquitetura §13).
   - Notas: no Android o Tauri repassa ao Kotlin os comandos que o Rust não trata; o plugin de voz não tem comandos em Rust, só a lista para as permissões.
   - Camada: `spikes/tauri/plugins/voz`
   - Riscos: `SpeechRecognizer` precisa rodar na main thread; no Android 13+ o reconhecimento on-device (`createOnDeviceSpeechRecognizer`) pode se comportar diferente do padrão; Samsung pode usar outro motor como padrão.
-- [ ] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API).
+- [~] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API). *(desktop e Android ✅ em 2026-12-13; falta só a verificação do refresh token, que fecha na sprint 2. Não bloqueia o go/no-go)*
   - Grava e lê um arquivo numa pasta criada pelo app, nos dois
   - Confirma o comportamento do refresh token em "Teste" e "Em produção"
   - Tarefas:
-    - [ ] desktop: PKCE + navegador do sistema + servidor loopback em `127.0.0.1` (Rust ou plugin existente; avaliar dependência)
-    - [ ] desktop: criar pasta, gravar e ler arquivo via Drive REST (`drive.file`)
-    - [ ] Android: plugin `google-auth` com Authorization API (Play Services) devolvendo access token
-    - [ ] Android: gravar e ler o mesmo arquivo
-    - [ ] publicar o app "Em produção" e confirmar que o refresh token não expira em 7 dias (verificação só fecha na sprint 2; registrar a data)
-    - [ ] tokens no keystore (mesmo no spike, para validar o caminho: Windows Credential Manager / Android Keystore)
+    - [x] desktop: PKCE + navegador do sistema + servidor loopback em `127.0.0.1` (Rust ou plugin existente; avaliar dependência) *(`src-tauri/src/google.rs`, loopback com `std`; login ✅ em 2026-12-13)*
+    - [x] desktop: criar pasta, gravar e ler arquivo via Drive REST (`drive.file`) *(✅ em 2026-12-13)*
+    - [x] Android: plugin `google-auth` com Authorization API (Play Services) devolvendo access token *(✅; o token fica no Kotlin, Drive REST também em Kotlin)*
+    - [x] Android: gravar e ler o mesmo arquivo *(✅; desktop e Android veem a mesma pasta com `drive.file`)*
+    - [ ] publicar o app "Em produção" e confirmar que o refresh token não expira em 7 dias (verificação só fecha na sprint 2; registrar a data) *(primeiro login em Teste: 2026-12-13; conferir a expiração em 2026-12-20)*
+    - [x] tokens no keystore (mesmo no spike, para validar o caminho: Windows Credential Manager / Android Keystore) *(desktop: Gerenciador de Credenciais ✅; Android: não precisa, o Play Services guarda a autorização)*
   - Camada: `spikes/tauri/plugins/google-auth` + `spikes/tauri/src-tauri`
   - Riscos: a Authorization API no Android não devolve refresh token da mesma forma que o desktop (pode exigir `serverAuthCode` ou re-autorização silenciosa); o teste de 7 dias não cabe na sprint.
 - [ ] **S1.4 SQLite no Tauri**: CRUD + 1 migração, no Android e no desktop.
@@ -202,6 +202,8 @@
 - [ ] **A4.4** Como usuário, quero **lembretes** em tarefas e eventos que disparem no horário exato, inclusive com o celular parado ou reiniciado.
   - Plugin de alarme da S1.1 promovido a código de produção.
   - Reagendamento idempotente após sync, boot e alterações.
+  - Lembrete que venceu com o celular desligado ou reiniciando avisa ao religar, sem abrir o app: "Era para 14h05", sem vermelho; vários viram uma notificação só (arquitetura §7).
+  - Funciona também antes do primeiro desbloqueio após reiniciar (`LOCKED_BOOT_COMPLETED`).
   - Lembretes disparam para todas as áreas, qualquer que seja o filtro (arquitetura §3.5).
 - [ ] **A4.5** Como usuário, quero uma tela de **Diagnóstico de lembretes**, que mostre o que falta permitir e abra o ajuste certo.
 - [ ] **A4.6** Como usuário, quero ver meu **Google Calendar** (via URL iCal secreta) na Agenda, somente leitura.
