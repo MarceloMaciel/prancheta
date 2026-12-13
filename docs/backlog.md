@@ -14,6 +14,8 @@
 
 **Decisão no fim da sprint:** *go* (segue com Tauri) ou *no-go* (troca para Flutter). Registrar em arquitetura.md §13.
 
+**Decisão (2026-12-13): *go*.** Segue com Tauri 2 + React; Flutter descartado (arquitetura §13).
+
 **Critério go/no-go:** S1.1, S1.2 e S1.3 (parte Android) são **bloqueantes**: se algum não funcionar no aparelho real depois de um esforço razoável, é *no-go*. S1.4–S1.6 só pesam se exigirem gambiarra grande (ex.: TipTap inutilizável no WebView sem alternativa).
 
 **Ordem de ataque (por risco):**
@@ -72,32 +74,34 @@
     - [x] tokens no keystore (mesmo no spike, para validar o caminho: Windows Credential Manager / Android Keystore) *(desktop: Gerenciador de Credenciais ✅; Android: não precisa, o Play Services guarda a autorização)*
   - Camada: `spikes/tauri/plugins/google-auth` + `spikes/tauri/src-tauri`
   - Riscos: a Authorization API no Android não devolve refresh token da mesma forma que o desktop (pode exigir `serverAuthCode` ou re-autorização silenciosa); o teste de 7 dias não cabe na sprint.
-- [ ] **S1.4 SQLite no Tauri**: CRUD + 1 migração, no Android e no desktop.
-  - [ ] `tauri-plugin-sql` com uma tabela, CRUD pelo frontend e uma migração v2 (nova coluna)
-  - [ ] rodar no desktop e no Android; conferir onde o arquivo do banco fica
+- [x] **S1.4 SQLite no Tauri**: CRUD + 1 migração, no Android e no desktop. *(passou em 2026-12-13)*
+  - [x] `tauri-plugin-sql` com uma tabela, CRUD pelo frontend e uma migração v2 (nova coluna) *(`SPIKE_SQL_V1=1` compila só com a v1 para testar a migração com dados)*
+  - [x] rodar no desktop e no Android; conferir onde o arquivo do banco fica *(Windows e Android ✅, v1 → v2 com dados; arquivo em `app_config_dir()/spike.db`. Ver `spikes/tauri/RESULTADO-S1.4.md`)*
+  - [x] testar transação pelo plugin (pool do sqlx) e decidir plugin vs. `rusqlite`; registrar em §13 *(plugin + comando Rust `executar_lote` para escritas atômicas; §13 em 2026-12-13)*
   - Camada: `spikes/tauri`
   - Riscos: baixo. Dúvida: plugin SQL do Tauri vs. `rusqlite` próprio (controle de transações para a camada de operações).
-- [ ] **S1.5 Pasta no Android (SAF)**: lê e escreve numa pasta escolhida pelo usuário.
-  - [ ] plugin `saf`: `escolherPasta()` com `ACTION_OPEN_DOCUMENT_TREE` + permissão persistente
-  - [ ] `listar`, `ler`, `escrever`, `apagar` (mesma forma do `ProvedorArmazenamento`)
-  - [ ] confirmar que a permissão sobrevive a reinício do app e do aparelho
+- [x] **S1.5 Pasta no Android (SAF)**: lê e escreve numa pasta escolhida pelo usuário. *(passou em 2026-12-13; listar pasta grande é lento: ~2,5 ms por arquivo)*
+  - [x] plugin `saf`: `escolherPasta()` com `ACTION_OPEN_DOCUMENT_TREE` + permissão persistente *(código pronto em 2026-12-13)*
+  - [x] `listar`, `ler`, `escrever`, `apagar` (mesma forma do `ProvedorArmazenamento`) *(código pronto; `DocumentsContract` direto, sem `DocumentFile`)*
+  - [x] testar no aparelho e confirmar que a permissão sobrevive a reinício do app e do aparelho *(✅, inclusive depois de reiniciar o celular)*
+  - [x] medir gravação e listagem com 100 e ~2.000 arquivos *(~60 ms por arquivo gravado; listar 2.300 arquivos: 5,6 s. Consequências para o sync em `spikes/tauri/RESULTADO-S1.5.md`)*
   - Camada: `spikes/tauri/plugins/saf`
   - Riscos: lentidão do `DocumentFile` com muitos arquivos (os logs vão gerar muitos).
-- [ ] **S1.6 Editor**: TipTap no WebView do Android, digitação fluida numa nota de ~5.000 palavras.
-  - [ ] TipTap com StarterKit + checklist numa página de ~5.000 palavras
-  - [ ] digitar no meio e no fim do texto no aparelho real; teclado com autocorreção e sugestões (Gboard/Samsung)
-  - [ ] montar a mesma página em React e em Svelte para alimentar F1.4
+- [x] **S1.6 Editor**: TipTap no WebView do Android, digitação fluida numa nota de ~5.000 palavras. *(passou em 2026-12-13)*
+  - [x] TipTap com StarterKit + checklist numa página de ~5.000 palavras *(código pronto em 2026-12-13; medidor de latência por tecla na própria página)*
+  - [x] digitar no meio e no fim do texto no aparelho real; teclado com autocorreção e sugestões (Gboard/Samsung) *(mediana 15–17 ms, p95 79–87 ms, IME sem problemas nos dois. Ver `spikes/tauri/RESULTADO-S1.6.md`)*
+  - [x] montar a mesma página em React e em Svelte para alimentar F1.4 *(bundle gzip: React +74,7 KB, Svelte +13,5 KB, sobre 123,8 KB do TipTap)*
   - Camada: `spikes/tauri`
   - Riscos: composição de IME (teclados Android) no ProseMirror é fonte conhecida de bugs.
 - [-] **S1.7 Servidor LAN**: movido para a sprint 7 como **L7.0** (2026-12-13). Não pesa no go/no-go.
 
 ### Fundação
 
-- [ ] **F1.1** Monorepo pnpm com `apps/app` e `packages/{dominio,parser,sync,cripto}`, com lint, formatação e testes (Vitest).
-  - [ ] `pnpm-workspace.yaml` com `apps/*`, `packages/*`, `plugins/*` (`spikes/*` fora do workspace)
-  - [ ] pacotes TS puros com `tsconfig` base, Vitest e um teste de exemplo cada
-  - [ ] lint e formatação (avaliar Biome — uma dependência só — contra ESLint + Prettier)
-  - [ ] `apps/app` só depois do go/no-go (com Tauri ou Flutter); antes, só os pacotes puros
+- [~] **F1.1** Monorepo pnpm com `apps/app` e `packages/{dominio,parser,sync,cripto}`, com lint, formatação e testes (Vitest).
+  - [x] `pnpm-workspace.yaml` com `apps/*`, `packages/*`, `plugins/*` *(`spikes/*` continua no workspace até a pasta ser apagada, porque o spike ainda é usado em 2026-12-20; §13)*
+  - [x] pacotes TS puros com `tsconfig` base, Vitest e um teste de exemplo cada *(`tsconfig.base.json` estrito com `noUncheckedIndexedAccess`; pacotes exportam o próprio `.ts`, sem build)*
+  - [x] lint e formatação: **Biome** *(uma dependência só; §13)*. `pnpm verificar` roda lint + typecheck + testes
+  - [~] `apps/app` com Tauri + React *(compila: `cargo check`, typecheck e `vite build` ok; falta abrir com `pnpm --filter @prancheta/app tauri dev`. `tauri android init` fica para quando o app precisar rodar no celular)*
   - Riscos: com Flutter, a lógica de domínio vira Dart e os pacotes TS se perdem. Por isso F1.1 vem depois dos spikes bloqueantes (dia 4).
 - [ ] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
   - [ ] GitHub Actions: lint + testes dos pacotes em todo push
@@ -109,8 +113,8 @@
   - [ ] utilitários TS puros com testes: UUIDv7, HLC (gerar, comparar, receber), índice fracionário
   - Camada: `packages/dominio` (esquema) e `packages/sync` (HLC)
   - Riscos: a forma do HLC por campo afeta toda a sprint 3; vale meia hora de discussão antes.
-- [ ] **F1.4** Escolher React ou Svelte (registrar o motivo).
-  - [ ] decidir com base em S1.6 (integração TipTap, tamanho do bundle, fluidez no Android); registrar em §13
+- [x] **F1.4** Escolher React ou Svelte (registrar o motivo). *(**React**, 2026-12-13)*
+  - [x] decidir com base em S1.6 (integração TipTap, tamanho do bundle, fluidez no Android); registrar em §13 *(digitação empatada; pesaram `@tiptap/react` com NodeViews, o ecossistema e a fluidez percebida)*
   - Temas não pesam na escolha: são variáveis CSS na raiz, iguais nos dois.
 
 ### Design (em paralelo, até 3 dias)

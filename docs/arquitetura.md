@@ -40,13 +40,13 @@ Diagramas e mapas mentais, escrita no Google/Outlook Calendar, iOS e macOS, cola
 |---|---|
 | Plataformas do MVP | Android, Windows, Linux |
 | Framework | **Tauri 2** |
-| Frontend | **TypeScript** + React ou Svelte (decidir no spike) |
+| Frontend | **TypeScript** + **React** (decidido no spike S1.6, §13) |
 | Lógica de domínio | TypeScript, o máximo possível; Rust só onde for necessário |
 | Código nativo Android | Plugins Tauri em **Kotlin**: alarmes, voz, OAuth Google, acesso a pastas |
-| Banco local | **SQLite** (plugin SQL do Tauri), com migrações versionadas |
-| Editor do Caderno | TipTap (ProseMirror); validar desempenho no spike |
+| Banco local | **SQLite** (plugin SQL do Tauri), com migrações versionadas; escritas atômicas por um comando Rust `executar_lote` (§13) |
+| Editor do Caderno | TipTap (ProseMirror) com `@tiptap/react`; validado no Android no spike S1.6 |
 | Criptografia | libsodium: Argon2id + XChaCha20-Poly1305 |
-| Plano B | **Flutter**, se o spike reprovar alarmes, OAuth ou voz no Android |
+| Plano B | ~~Flutter~~: descartado; o spike da sprint 1 aprovou o Tauri (*go*, §13) |
 
 **Por quê:** o ecossistema web tem os melhores editores e componentes, e é onde agentes de IA rendem mais. Tauri gera apps leves para as 3 plataformas. MAUI foi descartado porque não suporta Linux. Avalonia e Uno foram descartados porque não têm editor rico maduro.
 
@@ -206,6 +206,11 @@ O parser é um módulo puro (`texto → RascunhoDeItem`) com **bateria grande de
 - Cada aparelho **só escreve os próprios arquivos de log** no destino de sync (`<espaco>/logs/<aparelhoId>/<seq>.bin`). Por isso nunca há conflito de arquivo.
 - Para sincronizar, o aparelho lê os logs dos outros aparelhos a partir do último ponto lido e aplica o merge.
 - **Compactação:** um snapshot periódico (`<espaco>/snapshots/`) permite podar logs antigos.
+- **Poucos arquivos por pasta** (spike S1.5: listar pasta no SAF custa ~2,5 ms por arquivo):
+  - um arquivo de log **por rodada de sync**, com todas as operações dela, nunca um por operação;
+  - a compactação mantém cada `logs/<aparelhoId>/` abaixo de ~200 arquivos;
+  - o aparelho guarda no banco o último `seq` lido de cada outro aparelho e abre direto `<seq+1>.bin`; só lista `logs/` (uma entrada por aparelho) para descobrir aparelhos novos;
+  - provedores que endereçam por ID (SAF, Google Drive) guardam um cache `caminho → ID`, para não listar uma pasta só para achar um arquivo.
 
 **Invariante:** um aparelho **nunca** escreve nem apaga arquivos de outro aparelho (exceto na compactação coordenada).
 
@@ -404,3 +409,10 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-13 | **Lembrete toca como notificação comum**, não como despertador; notificação em tela cheia sai do MVP | Decisão do autor depois do spike S1.1 |
 | 2026-12-13 | **Voz usa o motor padrão do sistema** (`createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`); confiança do motor é ignorada | Spike S1.2: mais rápido e mais preciso que o motor no aparelho; confiança sempre 0.00 |
 | 2026-12-13 | **Lembrete vencido durante desligamento/reinício avisa atrasado** ao religar ("Era para 14h05"), sem abrir o app, agrupado numa notificação só; não some em silêncio | Decisão do autor após o spike S1.1: perder um lembrete em silêncio é pior que avisar com atraso |
+| 2026-12-13 | **SQLite pelo `tauri-plugin-sql`**, sem transação aberta pelo frontend: a camada de operações grava a linha e a operação com HLC por um comando Rust `executar_lote([{sql, args}])`, que roda tudo numa transação do sqlx sobre o pool do plugin; `rusqlite` descartado por ora | Spike S1.4: CRUD e migração ok no Windows e no Android; o plugin usa um pool de conexões, então `BEGIN`/`ROLLBACK` em chamadas separadas só funciona por sorte. A lógica fica em TS e o Rust só garante a atomicidade |
+| 2026-12-13 | **Sync com poucos arquivos por pasta:** um log por rodada de sync (não por operação), compactação abaixo de ~200 arquivos por pasta de aparelho, leitura direta de `<seq+1>.bin` sem listar a cada rodada, cache `caminho → ID` nos provedores SAF e Drive | Spike S1.5: gravar custa ~60 ms por arquivo, mas listar custa ~2,5 ms por arquivo (5,6 s com 2.300) e cresce com a pasta; o Drive também pagina listagens grandes |
+| 2026-12-13 | **Go: segue com Tauri 2**; Flutter descartado | Spike da sprint 1: alarme exato (S1.1), voz offline (S1.2) e OAuth do Drive no Android (S1.3) passaram no aparelho real; SQLite (S1.4), pasta SAF (S1.5) e TipTap (S1.6) sem gambiarra. Pendente só a conferência do refresh token em 2026-12-20, que não bloqueia |
+| 2026-12-13 | **Frontend em React** (F1.4) | Spike S1.6: digitação empatada com o Svelte (mediana 15 x 17 ms, p95 79 x 87 ms, IME sem problemas); o Svelte monta mais rápido (134 x 250 ms) e pesa ~61 KB gzip a menos, mas os dois cabem na meta de abertura. Pesou a integração oficial do TipTap (`@tiptap/react`, NodeViews para menções e vínculos do Caderno), o ecossistema onde agentes rendem mais e a impressão do autor de que o React pareceu mais fluido |
+| 2026-12-13 | **Biome** para lint e formatação (TS, JSON, CSS); Markdown fora | Uma dependência só no lugar de ESLint + Prettier (manutenção de projeto solo); a documentação é prosa e fica sem formatador |
+| 2026-12-13 | Pacotes TS do monorepo **sem build**: exportam o próprio `.ts` e o app os consome pelo Vite | Menos configuração; os pacotes só são usados dentro do monorepo |
+| 2026-12-13 | `spikes/` fica no workspace do pnpm até ser apagada | O spike ainda é usado (refresh token da S1.3 em 2026-12-20); tirá-lo agora exigiria outro lockfile |

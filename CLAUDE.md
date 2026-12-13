@@ -19,7 +19,7 @@ App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldad
 
 ## Stack
 
-Tauri 2 + TypeScript, SQLite, plugins Kotlin no Android, libsodium. Monorepo pnpm (`apps/`, `packages/`, `plugins/`, `spikes/`). Plano B: Flutter, decidido no fim do spike da sprint 1.
+Tauri 2 + TypeScript + React, SQLite, plugins Kotlin no Android, libsodium. Monorepo pnpm (`apps/`, `packages/`, `plugins/`, `spikes/`). Spike da sprint 1 deu *go* para o Tauri (Flutter descartado, arquitetura §13).
 
 ## Invariantes (nunca violar)
 
