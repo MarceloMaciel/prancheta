@@ -1,0 +1,118 @@
+/* Gerado a partir do Penpot (arquivo Prancheta). Não edite à mão: mude no Penpot e exporte de novo.
+   Tema e modo por atributo na raiz: <html data-tema="eletrico" data-modo="claro">.
+   Sem atributos vale o tema padrão: Elétrico claro. */
+
+:root {
+  --paleta-eletrico-branco-frio: #D7E8FA;
+  --paleta-eletrico-nevoa: #F7FBFF;
+  --paleta-eletrico-gelo: #BCD3EC;
+  --paleta-eletrico-carvao: #272B36;
+  --paleta-eletrico-ardosia: #4A5263;
+  --paleta-eletrico-azul-oceano: #3B1EFF;
+  --paleta-eletrico-azul-claro: #9C8CFF;
+  --paleta-eletrico-lima: #5DF9C0;
+  --paleta-eletrico-lima-suave: #C9FBE6;
+  --paleta-eletrico-lima-escuro: #1E4D3B;
+  --paleta-eletrico-noite: #14161D;
+  --paleta-eletrico-noite-elevada: #1E222C;
+  --paleta-eletrico-noite-borda: #323848;
+  --paleta-eletrico-nevoa-escura: #A7B2C4;
+  --paleta-eletrico-lima-noite: #163B30;
+  --paleta-eletrico-lima-palida: #A6F3D3;
+  --paleta-eletrico-perigo: #C3253A;
+  --paleta-eletrico-perigo-claro: #FF8F99;
+  --paleta-eletrico-area-ambar: #8A4B00;
+  --paleta-eletrico-area-ambar-noite: #FCC46B;
+  --paleta-eletrico-area-ceu: #0B67A8;
+  --paleta-eletrico-area-ceu-noite: #7CC4F5;
+  --paleta-eletrico-area-uva: #8E2C9E;
+  --paleta-eletrico-area-uva-noite: #EAA6F5;
+  --paleta-eletrico-area-petroleo: #0E6E68;
+  --paleta-eletrico-area-petroleo-noite: #6FD6CF;
+  --paleta-eletrico-area-oliva: #5B6300;
+  --paleta-eletrico-area-oliva-noite: #D4DB6A;
+  --paleta-eletrico-area-ardosia: #4A5263;
+  --paleta-eletrico-area-ardosia-noite: #B8C2D3;
+  --fonte-familia: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --fonte-tamanho-legenda: 12px;
+  --fonte-tamanho-secundario: 14px;
+  --fonte-tamanho-corpo: 16px;
+  --fonte-tamanho-subtitulo: 20px;
+  --fonte-tamanho-titulo: 28px;
+  --fonte-peso-regular: 400;
+  --fonte-peso-negrito: 700;
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-5: 20px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
+  --espaco-10: 40px;
+  --espaco-12: 48px;
+  --raio-p: 8px;
+  --raio-m: 12px;
+  --raio-g: 24px;
+  --raio-total: 999px;
+  --tamanho-alvo-toque: 44px;
+  --tamanho-icone: 24px;
+  --borda-fina: 1px;
+  --borda-foco: 2px;
+}
+
+:root,
+[data-tema="eletrico"][data-modo="claro"] {
+  color-scheme: light;
+  --cor-fundo: var(--paleta-eletrico-branco-frio);
+  --cor-superficie: var(--paleta-eletrico-nevoa);
+  --cor-borda-sutil: var(--paleta-eletrico-gelo);
+  --cor-borda-controle: var(--paleta-eletrico-ardosia);
+  --cor-texto-principal: var(--paleta-eletrico-carvao);
+  --cor-texto-secundario: var(--paleta-eletrico-ardosia);
+  --cor-texto-sobre-acento: var(--paleta-eletrico-lima);
+  --cor-texto-sobre-perigo: var(--paleta-eletrico-nevoa);
+  --cor-acento: var(--paleta-eletrico-azul-oceano);
+  --cor-foco: var(--paleta-eletrico-azul-oceano);
+  --cor-atraso-suave-fundo: var(--paleta-eletrico-lima-suave);
+  --cor-atraso-suave-texto: var(--paleta-eletrico-lima-escuro);
+  --cor-progresso: var(--paleta-eletrico-azul-oceano);
+  --cor-evento: var(--paleta-eletrico-carvao);
+  --cor-feito: var(--paleta-eletrico-ardosia);
+  --cor-perigo: var(--paleta-eletrico-perigo);
+  --cor-sobreposicao: rgba(39, 43, 54, 0.5);
+  --cor-texto-sobre-area: var(--paleta-eletrico-nevoa);
+  --cor-area-1: var(--paleta-eletrico-area-ambar);
+  --cor-area-2: var(--paleta-eletrico-area-ceu);
+  --cor-area-3: var(--paleta-eletrico-area-uva);
+  --cor-area-4: var(--paleta-eletrico-area-petroleo);
+  --cor-area-5: var(--paleta-eletrico-area-oliva);
+  --cor-area-6: var(--paleta-eletrico-area-ardosia);
+}
+
+[data-tema="eletrico"][data-modo="escuro"] {
+  color-scheme: dark;
+  --cor-fundo: var(--paleta-eletrico-noite);
+  --cor-superficie: var(--paleta-eletrico-noite-elevada);
+  --cor-borda-sutil: var(--paleta-eletrico-noite-borda);
+  --cor-borda-controle: var(--paleta-eletrico-nevoa-escura);
+  --cor-texto-principal: var(--paleta-eletrico-branco-frio);
+  --cor-texto-secundario: var(--paleta-eletrico-nevoa-escura);
+  --cor-texto-sobre-acento: var(--paleta-eletrico-carvao);
+  --cor-texto-sobre-perigo: var(--paleta-eletrico-noite);
+  --cor-acento: var(--paleta-eletrico-lima);
+  --cor-foco: var(--paleta-eletrico-lima);
+  --cor-atraso-suave-fundo: var(--paleta-eletrico-lima-noite);
+  --cor-atraso-suave-texto: var(--paleta-eletrico-lima-palida);
+  --cor-progresso: var(--paleta-eletrico-azul-claro);
+  --cor-evento: var(--paleta-eletrico-azul-claro);
+  --cor-feito: var(--paleta-eletrico-nevoa-escura);
+  --cor-perigo: var(--paleta-eletrico-perigo-claro);
+  --cor-sobreposicao: rgba(0, 0, 0, 0.6);
+  --cor-texto-sobre-area: var(--paleta-eletrico-noite);
+  --cor-area-1: var(--paleta-eletrico-area-ambar-noite);
+  --cor-area-2: var(--paleta-eletrico-area-ceu-noite);
+  --cor-area-3: var(--paleta-eletrico-area-uva-noite);
+  --cor-area-4: var(--paleta-eletrico-area-petroleo-noite);
+  --cor-area-5: var(--paleta-eletrico-area-oliva-noite);
+  --cor-area-6: var(--paleta-eletrico-area-ardosia-noite);
+}

@@ -1,0 +1,240 @@
+{
+  "paleta": {
+    "eletrico": {
+      "branco-frio": {
+        "$type": "color",
+        "$value": "#D7E8FA"
+      },
+      "nevoa": {
+        "$type": "color",
+        "$value": "#F7FBFF"
+      },
+      "gelo": {
+        "$type": "color",
+        "$value": "#BCD3EC"
+      },
+      "carvao": {
+        "$type": "color",
+        "$value": "#272B36"
+      },
+      "ardosia": {
+        "$type": "color",
+        "$value": "#4A5263"
+      },
+      "azul-oceano": {
+        "$type": "color",
+        "$value": "#3B1EFF"
+      },
+      "azul-claro": {
+        "$type": "color",
+        "$value": "#9C8CFF"
+      },
+      "lima": {
+        "$type": "color",
+        "$value": "#5DF9C0"
+      },
+      "lima-suave": {
+        "$type": "color",
+        "$value": "#C9FBE6"
+      },
+      "lima-escuro": {
+        "$type": "color",
+        "$value": "#1E4D3B"
+      },
+      "noite": {
+        "$type": "color",
+        "$value": "#14161D"
+      },
+      "noite-elevada": {
+        "$type": "color",
+        "$value": "#1E222C"
+      },
+      "noite-borda": {
+        "$type": "color",
+        "$value": "#323848"
+      },
+      "nevoa-escura": {
+        "$type": "color",
+        "$value": "#A7B2C4"
+      },
+      "lima-noite": {
+        "$type": "color",
+        "$value": "#163B30"
+      },
+      "lima-palida": {
+        "$type": "color",
+        "$value": "#A6F3D3"
+      },
+      "perigo": {
+        "$type": "color",
+        "$value": "#C3253A"
+      },
+      "perigo-claro": {
+        "$type": "color",
+        "$value": "#FF8F99"
+      },
+      "area-ambar": {
+        "$type": "color",
+        "$value": "#8A4B00"
+      },
+      "area-ambar-noite": {
+        "$type": "color",
+        "$value": "#FCC46B"
+      },
+      "area-ceu": {
+        "$type": "color",
+        "$value": "#0B67A8"
+      },
+      "area-ceu-noite": {
+        "$type": "color",
+        "$value": "#7CC4F5"
+      },
+      "area-uva": {
+        "$type": "color",
+        "$value": "#8E2C9E"
+      },
+      "area-uva-noite": {
+        "$type": "color",
+        "$value": "#EAA6F5"
+      },
+      "area-petroleo": {
+        "$type": "color",
+        "$value": "#0E6E68"
+      },
+      "area-petroleo-noite": {
+        "$type": "color",
+        "$value": "#6FD6CF"
+      },
+      "area-oliva": {
+        "$type": "color",
+        "$value": "#5B6300"
+      },
+      "area-oliva-noite": {
+        "$type": "color",
+        "$value": "#D4DB6A"
+      },
+      "area-ardosia": {
+        "$type": "color",
+        "$value": "#4A5263"
+      },
+      "area-ardosia-noite": {
+        "$type": "color",
+        "$value": "#B8C2D3"
+      }
+    }
+  },
+  "fonte": {
+    "familia": {
+      "$type": "fontFamilies",
+      "$value": "Atkinson Hyperlegible"
+    },
+    "tamanho": {
+      "legenda": {
+        "$type": "fontSizes",
+        "$value": "12"
+      },
+      "secundario": {
+        "$type": "fontSizes",
+        "$value": "14"
+      },
+      "corpo": {
+        "$type": "fontSizes",
+        "$value": "16"
+      },
+      "subtitulo": {
+        "$type": "fontSizes",
+        "$value": "20"
+      },
+      "titulo": {
+        "$type": "fontSizes",
+        "$value": "28"
+      }
+    },
+    "peso": {
+      "regular": {
+        "$type": "fontWeights",
+        "$value": "400"
+      },
+      "negrito": {
+        "$type": "fontWeights",
+        "$value": "700"
+      }
+    }
+  },
+  "espaco": {
+    "1": {
+      "$type": "spacing",
+      "$value": "4"
+    },
+    "2": {
+      "$type": "spacing",
+      "$value": "8"
+    },
+    "3": {
+      "$type": "spacing",
+      "$value": "12"
+    },
+    "4": {
+      "$type": "spacing",
+      "$value": "16"
+    },
+    "5": {
+      "$type": "spacing",
+      "$value": "20"
+    },
+    "6": {
+      "$type": "spacing",
+      "$value": "24"
+    },
+    "8": {
+      "$type": "spacing",
+      "$value": "32"
+    },
+    "10": {
+      "$type": "spacing",
+      "$value": "40"
+    },
+    "12": {
+      "$type": "spacing",
+      "$value": "48"
+    }
+  },
+  "raio": {
+    "p": {
+      "$type": "borderRadius",
+      "$value": "8"
+    },
+    "m": {
+      "$type": "borderRadius",
+      "$value": "12"
+    },
+    "g": {
+      "$type": "borderRadius",
+      "$value": "24"
+    },
+    "total": {
+      "$type": "borderRadius",
+      "$value": "999"
+    }
+  },
+  "tamanho": {
+    "alvo-toque": {
+      "$type": "sizing",
+      "$value": "44"
+    },
+    "icone": {
+      "$type": "sizing",
+      "$value": "24"
+    }
+  },
+  "borda": {
+    "fina": {
+      "$type": "borderWidth",
+      "$value": "1"
+    },
+    "foco": {
+      "$type": "borderWidth",
+      "$value": "2"
+    }
+  }
+}

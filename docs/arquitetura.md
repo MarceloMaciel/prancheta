@@ -18,6 +18,8 @@ Prancheta é um app pessoal de organização para **pessoas que têm dificuldade
 
 A porta de entrada do app é a tela **Hoje**, que junta os eventos do dia, as tarefas escolhidas para hoje e as recorrências do dia.
 
+O mesmo app serve para a vida pessoal e para o trabalho. Tudo (tarefas, eventos, páginas) pertence a uma **Área**, como Pessoal ou Trabalho, e **todas as telas têm um filtro de área**: ver tudo, só o pessoal ou só o trabalho (ver §3.5).
+
 ### Princípios (critério de desempate para qualquer decisão)
 
 1. **Pouco atrito:** capturar algo em menos de 2 segundos, por texto ou **voz**.
@@ -63,18 +65,20 @@ Diagramas e mapas mentais, escrita no Google/Outlook Calendar, iOS e macOS, cola
 ### 3.2 Entidades
 
 ```
-Espaco        id, nome, provedores[]                 -- ex.: Pessoal, Trabalho
-Tarefa        id, espacoId, titulo, notas?, quando (hoje|semana|algum_dia|null),
+Espaco        id, nome, provedores[]                 -- onde os dados ficam (ver §5.5)
+Area          id, nome, cor, icone?, apelidos[], ordem, arquivadaEm?  -- ex.: Pessoal, Trabalho (ver §3.5)
+Configuracao  id (fixo, linha única), areaPadraoId         -- preferências que valem em todos os aparelhos
+Tarefa        id, espacoId, areaId, titulo, notas?, quando (hoje|semana|algum_dia|null),
               prazo?, horarioAgendado?, recorrencia?, lembretes[], tags[],
-              projetoId?, concluidaEm?, adiamentos, ordem
+              concluidaEm?, adiamentos, ordem
 Ocorrencia    id, tarefaId, referencia (data|periodo), concluidaEm?, arquivadaEm?
-Evento        id, espacoId, titulo, inicio, fim, diaInteiro, local?, notas?,
+Evento        id, espacoId, areaId, titulo, inicio, fim, diaInteiro, local?, notas?,
               recorrencia?, lembretes[], origem (local|ical:<fonte>)
-Pagina        id, espacoId, paiId?, titulo, ordem
+Pagina        id, espacoId, areaId, paiId?, titulo, ordem    -- na subpágina, igual ao da raiz
 Bloco         id, paginaId, tipo (paragrafo|titulo|checklist|lista|...), conteudo, ordem
 Vinculo       id, origem(tipo,id), destino(tipo,id)  -- nota↔tarefa↔evento
 Anexo         id, dono(tipo,id), nome, mime, tamanho, hash, provedorId
-FonteCalendario id, nome, tipo (ical), urlSecretaRef (no keystore), cor, ultimaLeitura
+FonteCalendario id, nome, tipo (ical), urlSecretaRef (no keystore), cor, areaId, ultimaLeitura
 ```
 
 Regras transversais:
@@ -97,6 +101,57 @@ Regras transversais:
 ### 3.4 Adiar sem culpa
 
 Cada adiamento incrementa `adiamentos`. A partir do 3º, o app pergunta com gentileza: quebrar em partes, mover para "Algum dia" ou apagar. O app nunca usa vermelho para indicar atraso.
+
+### 3.5 Áreas e filtro de área
+
+A **Área** é o agrupador maior do app: separa as frentes da vida da pessoa. O app já nasce com **Pessoal** e **Trabalho**; o usuário pode renomear, criar outras (ex.: Estudo, Casa) e arquivar. O nome é "área" e não "projeto" de propósito: vida pessoal não é projeto.
+
+**Não existe item sem área.** Toda tarefa, evento, página e fonte de calendário tem exatamente uma área, desde a criação.
+
+**O que pertence a uma área:**
+
+| Item | Como recebe a área |
+|---|---|
+| Tarefa | Campo `areaId`. As ocorrências herdam da tarefa |
+| Evento local | Campo `areaId` |
+| Evento externo (iCal) | Herda da `FonteCalendario` (ex.: Google pessoal → Pessoal; Outlook → Trabalho) |
+| Página do Caderno | A página raiz escolhe a área; subpáginas e blocos seguem a raiz. Mover uma página para outra raiz muda a área dela |
+
+**Área não é tag.** Cada item tem **exatamente uma** área; tags são etiquetas livres, várias por item, que cruzam áreas. As duas coisas existem.
+
+**Área não é Espaço.** Área é como a pessoa *vê e organiza*; Espaço é *onde os dados ficam* (provedor, criptografia, log de sync). No MVP há um espaço só, com todas as áreas dentro, então mudar um item de área é só editar um campo (uma operação LWW comum). No futuro, uma área poderá ser associada a um espaço próprio (ex.: Trabalho no OneDrive da empresa); aí mudar de área pode significar mudar de espaço, e isso será decidido quando chegar.
+
+**Filtro de área:**
+
+- Fica no **topo de todas as telas** (Hoje, Tarefas, Agenda, Caderno, Caixa de entrada, Busca), sempre visível, com as opções **Tudo** e uma por área.
+- No MVP escolhe-se **Tudo ou uma área**. Combinar várias (ex.: Pessoal + Estudo) é ponto aberto.
+- O filtro é **global**: trocar numa tela vale para todas.
+- É **preferência do aparelho**, fora da sync, e é lembrado entre aberturas. Assim o PC do trabalho pode abrir em Trabalho e o celular em Tudo.
+- Quando o filtro não é Tudo, a tela mostra isso de forma clara (nome e cor da área), para a pessoa nunca achar que algo sumiu.
+- **O filtro nunca silencia lembretes.** Alarmes e notificações disparam para todas as áreas, independentemente do filtro (princípio 3). Silenciar uma área fora do horário de trabalho, se vier, será uma função separada e explícita.
+
+**Área padrão:**
+
+- Configuração do usuário: **área padrão para itens novos**. O padrão de fábrica é **Pessoal**.
+- Todo item novo (tarefa, evento, página, captura que cai na Caixa de entrada) nasce na área padrão, a menos que a descrição indique outra ou o usuário troque antes de salvar.
+- O filtro **não** decide a área do item novo. Se o item for salvo numa área que o filtro atual esconde, o app avisa ("Salvo em Pessoal") com um atalho para ver o item, para nada parecer sumido.
+- A área padrão não pode ser arquivada; para arquivá-la, o usuário escolhe antes outra área padrão. Sempre existe pelo menos uma área ativa.
+- A área padrão é **a mesma em todos os aparelhos**: fica na entidade `Configuracao` (linha única, ID fixo), que passa pelo log de operações e pelo merge LWW como qualquer dado. Diferente do filtro, que é por aparelho.
+
+**Área pela descrição (MVP: menção explícita):**
+
+- O parser reconhece uma **menção explícita** à área no texto: o nome ou um apelido da área (`Area.apelidos`), com ou sem `#`. Ex.: "#trabalho mandar relatório sexta", "ligar pro contador, trabalho". A menção sai do título.
+- Sem menção reconhecida, vale a área padrão. Na dúvida, também vale a padrão: a captura nunca trava por causa da área (invariante 7).
+- O cartão de confirmação **sempre mostra a área** e permite trocar com um toque antes de salvar.
+- **Fora do MVP:** inferir a área pelo conteúdo sem menção (ex.: "reunião com o cliente" → Trabalho), por regras aprendidas ou modelo local.
+
+**Apagar e sync:**
+
+- Área não é apagada, só **arquivada**. Arquivar esconde os itens dela de todos os filtros sem apagar nada; desarquivar traz de volta. Assim nenhum item fica apontando para uma área que não existe.
+- Pessoal e Trabalho são criadas com **IDs fixos** (constantes no código), não UUIDv7 aleatórios. Dois aparelhos que começam do zero e depois sincronizam não ficam com duas "Pessoal".
+- Se a sync trouxer um item com uma área desconhecida (ainda não recebida), ele aparece na área padrão até a área chegar, sem mudar o dado gravado.
+
+**Cor:** cada área tem uma cor, tirada de uma lista fechada de tokens semânticos (`cor.area.1`…`cor.area.N`) que funciona nos 3 temas, claro e escuro. Nunca vermelho (invariante 6). A cor nunca é o único sinal: vem com nome ou ícone.
 
 ---
 
@@ -198,8 +253,8 @@ Sem descoberta automática (mDNS) e sem sync em segundo plano no MVP.
 
 ### 5.5 Várias nuvens (arquitetura desde o dia 1)
 
-- O conceito de **Espaço** separa os dados. Cada espaço aponta para **um ou mais provedores**.
-  - Exemplo: Pessoal no Google Drive, Trabalho no OneDrive.
+- O conceito de **Espaço** separa os dados no armazenamento. Cada espaço aponta para **um ou mais provedores**. Não confundir com **Área** (§3.5), que organiza a visualização.
+  - Exemplo (futuro): um espaço no Google Drive com a área Pessoal e outro no OneDrive com a área Trabalho.
   - Exemplo: o mesmo espaço espelhado em dois provedores, como backup.
 - **Anexos** podem ir para um provedor diferente do provedor dos dados. Texto ocupa poucos MB; anexos ocupam espaço.
 - **No MVP:** a tabela `espaco.provedores` e a interface existem, com um espaço padrão. A interface de usuário para múltiplos espaços fica para depois.
@@ -247,6 +302,7 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 
 - **MVP:** leitura via **URL iCal secreta** (Google Calendar: "Endereço secreto no formato iCal"; Outlook: "publicar calendário"). Não exige OAuth nem escopo sensível.
 - Eventos externos aparecem no Hoje e na Agenda com a cor da fonte e são somente leitura (`origem = ical:<fonte>`).
+- Cada fonte pode ser associada a uma área; seus eventos herdam essa área e respeitam o filtro (§3.5).
 - Limitações aceitas: atraso de algumas horas na atualização do feed pelo Google. A URL é um segredo e fica no keystore.
 - **Futuro:** API com `calendar.readonly` / Graph `Calendars.Read`; depois, talvez, escrita.
 
@@ -268,7 +324,7 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 
 ## 10. Formatos abertos e backup
 
-- **Exportação:** Markdown (Caderno), JSON (tudo), ICS (Agenda).
+- **Exportação:** Markdown (Caderno), JSON (tudo), ICS (Agenda). Dá para exportar tudo ou só uma área.
 - **Importação:** JSON da própria Prancheta (restauração).
 - A exportação não depende de nuvem e funciona sempre.
 
@@ -297,8 +353,24 @@ Monorepo com **pnpm workspaces**. Os pacotes de domínio, parser e sync são pur
 - Ferramenta: **Penpot**, operado via MCP com Claude (skill `penpot-prancheta`).
 - **Mobile first.** Toda tela é desenhada para celular e para desktop.
 - **Design tokens** (cores, tipografia, espaçamentos, raios, claro e escuro) são a fonte única, exportados para `design/tokens` e consumidos como variáveis CSS.
-- **Ritmo:** o design anda **uma sprint à frente** do código.
 - Conteúdo real nos protótipos ("Lavar a louça 3/5"), nunca lorem ipsum.
+- **Ritmo:** o design anda **uma sprint à frente** do código.
+
+### 12.1 Temas
+
+O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outro conjunto de tokens. Nenhuma tela nem componente muda.
+
+- **Temas do MVP**, vindos das três direções prototipadas no Penpot (página *Rascunhos*):
+  - **Papel e caneta**: papel claro, tinta azul, atraso como marca-texto.
+  - **Maré**: areia, céu e água, pouca saturação, sem branco nem preto puros, para conforto sensorial.
+  - **Elétrico** (padrão): branco frio, carvão, azul forte e verde-lima. No escuro, o lima vira o acento.
+- **Tema × modo:** cada tema tem modo **claro** e **escuro**. O modo segue o sistema por padrão e pode ser fixado pelo usuário.
+- **O que o tema muda:** só cores (e, se preciso, raios e sombras). Tipografia (Atkinson Hyperlegible), escala de tamanhos, espaçamentos e alvos de toque são **comuns a todos os temas**, para o layout e a acessibilidade não dependerem do tema.
+- **Estrutura dos tokens:** `base` (paleta crua de todos os temas, espaçamento, tipografia, raios) → `tema/<nome>/<modo>` (tokens semânticos: `cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.acento`, `cor.atraso-suave`…). Componentes usam **só tokens semânticos**.
+- **No código:** cada par tema/modo vira um bloco de variáveis CSS selecionado por atributo na raiz (`<html data-tema="mare" data-modo="escuro">`). Trocar de tema é trocar o atributo, sem recarregar. Nenhum valor de cor fixo em componente.
+- **Regras que valem para todo tema:** atraso nunca é vermelho (invariante 6), contraste AA no claro e no escuro, nunca depender só de cor. Um tema novo só entra se passar nessas regras.
+- **Preferência por aparelho:** tema e modo ficam nas preferências locais do aparelho, fora do log de operações. Cada aparelho pode ter o seu tema e a escolha não passa pela sync.
+- **Ponto aberto:** temas criados pelo usuário (editor de cores) ficam fora do MVP.
 
 ---
 
@@ -317,3 +389,10 @@ Monorepo com **pnpm workspaces**. Os pacotes de domínio, parser e sync são pur
 | 2026-12-13 | Sync LAN simples (ambos ligados, mesma rede, QR) no MVP; Syncthing não é dependência | Evitar dependência externa e manutenção de forks |
 | 2026-12-13 | **Captura por voz é essencial**; Android `SpeechRecognizer` offline + parser pt-BR próprio | Experiência tipo Samsung Reminder, sem servidor |
 | 2026-12-13 | Penpot via MCP; design uma sprint à frente | Dev solo; design não pode travar o código |
+| 2026-12-13 | **Temas trocáveis** (Papel e caneta, Maré, Elétrico), cada um com claro e escuro; preferência por aparelho, fora da sync | O autor gostou das três direções prototipadas; tokens semânticos tornam a troca barata |
+| 2026-12-13 | **Elétrico é o tema padrão** no primeiro uso; tokens começam por ele | Escolha do autor |
+| 2026-12-13 | **Áreas** (Pessoal, Trabalho, outras) como agrupador maior de tarefas, eventos e páginas, com **filtro de área em todas as telas**; área ≠ tag ≠ espaço; `projetoId` sai do modelo | O app serve para vida pessoal e trabalho, e o autor quer ver o dia só de uma frente ou de ambas. "Projeto" não serve para a vida pessoal |
+| 2026-12-13 | Filtro de área é preferência do aparelho e **nunca silencia lembretes** | Nada pode deixar de lembrar por causa de um filtro esquecido |
+| 2026-12-13 | **Não existe item sem área.** Item novo nasce na área padrão configurável (de fábrica: Pessoal), não na do filtro; menção explícita na descrição (`#trabalho`) troca a área; cartão de confirmação permite trocar; inferência por conteúdo fica fora do MVP | Decisão do autor: o padrão é previsível e a captura continua sem atrito |
+| 2026-12-13 | Área padrão sincronizada (igual em todos os aparelhos), na entidade `Configuracao`; o filtro continua por aparelho | Decisão do autor |
+| 2026-12-13 | Áreas só arquivam, nunca apagam; Pessoal e Trabalho com IDs fixos | Evita item órfão e áreas duplicadas na primeira sync |

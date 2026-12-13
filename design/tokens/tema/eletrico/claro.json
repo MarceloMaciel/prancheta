@@ -1,0 +1,108 @@
+{
+  "cor": {
+    "fundo": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.branco-frio}"
+    },
+    "superficie": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.nevoa}"
+    },
+    "borda": {
+      "sutil": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.gelo}"
+      },
+      "controle": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.ardosia}"
+      }
+    },
+    "texto": {
+      "principal": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.carvao}"
+      },
+      "secundario": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.ardosia}"
+      },
+      "sobre-acento": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.lima}"
+      },
+      "sobre-perigo": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.nevoa}"
+      },
+      "sobre-area": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.nevoa}"
+      }
+    },
+    "acento": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.azul-oceano}"
+    },
+    "foco": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.azul-oceano}"
+    },
+    "atraso-suave": {
+      "fundo": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.lima-suave}"
+      },
+      "texto": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.lima-escuro}"
+      }
+    },
+    "progresso": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.azul-oceano}"
+    },
+    "evento": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.carvao}"
+    },
+    "feito": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.ardosia}"
+    },
+    "perigo": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.perigo}"
+    },
+    "sobreposicao": {
+      "$type": "color",
+      "$value": "rgba(39, 43, 54, 0.5)"
+    },
+    "area": {
+      "1": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ambar}"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ceu}"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-uva}"
+      },
+      "4": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-petroleo}"
+      },
+      "5": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-oliva}"
+      },
+      "6": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ardosia}"
+      }
+    }
+  }
+}

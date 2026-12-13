@@ -1,0 +1,108 @@
+{
+  "cor": {
+    "fundo": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.noite}"
+    },
+    "superficie": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.noite-elevada}"
+    },
+    "borda": {
+      "sutil": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.noite-borda}"
+      },
+      "controle": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.nevoa-escura}"
+      }
+    },
+    "texto": {
+      "principal": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.branco-frio}"
+      },
+      "secundario": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.nevoa-escura}"
+      },
+      "sobre-acento": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.carvao}"
+      },
+      "sobre-perigo": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.noite}"
+      },
+      "sobre-area": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.noite}"
+      }
+    },
+    "acento": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.lima}"
+    },
+    "foco": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.lima}"
+    },
+    "atraso-suave": {
+      "fundo": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.lima-noite}"
+      },
+      "texto": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.lima-palida}"
+      }
+    },
+    "progresso": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.azul-claro}"
+    },
+    "evento": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.azul-claro}"
+    },
+    "feito": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.nevoa-escura}"
+    },
+    "perigo": {
+      "$type": "color",
+      "$value": "{paleta.eletrico.perigo-claro}"
+    },
+    "sobreposicao": {
+      "$type": "color",
+      "$value": "rgba(0, 0, 0, 0.6)"
+    },
+    "area": {
+      "1": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ambar-noite}"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ceu-noite}"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-uva-noite}"
+      },
+      "4": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-petroleo-noite}"
+      },
+      "5": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-oliva-noite}"
+      },
+      "6": {
+        "$type": "color",
+        "$value": "{paleta.eletrico.area-ardosia-noite}"
+      }
+    }
+  }
+}

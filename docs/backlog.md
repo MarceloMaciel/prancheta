@@ -98,22 +98,37 @@
 - [ ] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
   - [ ] GitHub Actions: lint + testes dos pacotes em todo push
 - [ ] **F1.3** Esquema SQLite v1 com UUIDv7, HLC por campo, apagamento lógico e ordem fracionária.
-  - [ ] SQL de migração v1 para as entidades de §3.2 (`espaco`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao`
+  - [ ] SQL de migração v1 para as entidades de §3.2 (`espaco`, `area`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao`
+  - [ ] `area_id` obrigatório (`NOT NULL`) em `tarefa`, `evento`, `pagina` e `fonte_calendario`; semente com as áreas Pessoal e Trabalho com **IDs fixos** (arquitetura §3.5)
+  - [ ] tabela `configuracao` (linha única, ID fixo, sincronizada) com `area_padrao_id` = Pessoal
   - [ ] decidir onde guardar o HLC por campo (coluna JSON `hlc` por linha vs. tabela `campo_hlc`); registrar em §13
   - [ ] utilitários TS puros com testes: UUIDv7, HLC (gerar, comparar, receber), índice fracionário
   - Camada: `packages/dominio` (esquema) e `packages/sync` (HLC)
   - Riscos: a forma do HLC por campo afeta toda a sprint 3; vale meia hora de discussão antes.
 - [ ] **F1.4** Escolher React ou Svelte (registrar o motivo).
   - [ ] decidir com base em S1.6 (integração TipTap, tamanho do bundle, fluidez no Android); registrar em §13
+  - Temas não pesam na escolha: são variáveis CSS na raiz, iguais nos dois.
 
-### Design (em paralelo, até 2 dias)
+### Design (em paralelo, até 3 dias)
+
+> **Temas (2026-12-13):** o visual é trocável por tema (arquitetura §12.1). As três direções dos *Rascunhos* no Penpot (Papel e caneta, Maré, Elétrico) viram os três temas do MVP, cada um com claro e escuro. As telas são desenhadas uma vez só, com tokens semânticos, e conferidas nos temas.
 
 - [ ] **D1.1** Arquitetura de informação: lista de telas e navegação (texto).
   - [ ] lista de telas do MVP e navegação celular (abas) vs. desktop (barra lateral), em `docs/telas.md`
-- [ ] **D1.2** Tokens no Penpot (cores, tipografia, espaçamentos, raios, claro e escuro), exportados para `design/tokens`.
-  - [ ] paleta sem vermelho para atraso (princípio 2), claro e escuro, contraste AA
-  - [ ] exportar para `design/tokens` como JSON + variáveis CSS
+  - [ ] onde fica o **filtro de área** em cada tela (celular e desktop) e como ele mostra que está ativo (arquitetura §3.5)
+- [ ] **D1.2** Tokens no Penpot com **temas**: `base` comum + `tema/<nome>/<modo>` para Papel e caneta, Maré e Elétrico, cada um claro e escuro (6 combinações), exportados para `design/tokens`.
+  - [ ] `base`: paletas cruas dos 3 temas, tipografia (Atkinson Hyperlegible, até 5 tamanhos), espaçamento em múltiplos de 4, raios
+  - [ ] lista fechada de tokens semânticos, igual em todos os temas (`cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.texto.secundario`, `cor.acento`, `cor.atraso-suave`, `cor.perigo`…)
+  - [ ] cores de área `cor.area.1`…`cor.area.N` (sugestão: 6), distinguíveis entre si e AA nos 6 temas/modos, nenhuma vermelha
+  - [ ] modo claro de cada tema a partir dos *Rascunhos*; desenhar o modo escuro de cada um
+  - [ ] temas e modos configurados no Penpot (alternar tema troca o arquivo inteiro)
+  - [ ] em todos os 6: sem vermelho para atraso (princípio 2) e contraste AA conferido
+  - [ ] exportar para `design/tokens` como JSON + variáveis CSS, um bloco por `[data-tema][data-modo]`
+  - Riscos: 6 combinações multiplicam a conferência de contraste; se apertar, o modo escuro de um tema pode ficar para a sprint 2.
 - [ ] **D1.3** Telas para celular e desktop: Hoje, Captura (texto + voz), Caixa de entrada, Detalhe da tarefa.
+  - [ ] componentes e telas usam só tokens semânticos (nenhuma cor crua), para funcionarem em qualquer tema
+  - [ ] componente **filtro de área** (Tudo / Pessoal / Trabalho / …) no topo das telas, com estado ativo evidente; marcador de área nos itens; seletor de área no cartão de confirmação e no detalhe
+  - [ ] conferir cada tela pronta nos 3 temas (claro e escuro) antes de dar por feita
   - [ ] priorizar Caixa de entrada e Detalhe da tarefa (usados na sprint 2); Hoje e Captura podem fechar na sprint 2
   - Atenção: as telas da sprint 2 não estão no D1.3 e precisam ser desenhadas nesta sprint: lista de tarefas com Hoje/Esta semana/Algum dia, editor de recorrência (3 tipos), sugestão gentil de adiamento
 
@@ -137,7 +152,22 @@
 - [ ] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
 - [ ] **T2.9** Como procrastinador, quero **adiar** uma tarefa e, a partir do 3º adiamento, receber uma sugestão gentil (quebrar, mover para Algum dia ou apagar).
-- [ ] **T2.10** Como usuário, quero organizar tarefas com tags ou projetos simples.
+- [ ] **T2.10** Como usuário, quero etiquetar tarefas com **tags** livres, que cruzam áreas.
+  - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
+- [ ] **T2.11** Como usuário, quero **escolher o tema** (Papel e caneta, Maré, Elétrico) e o modo (sistema, claro, escuro), para deixar o app do meu jeito.
+  - A troca é imediata, sem reiniciar. O modo "sistema" acompanha o claro/escuro do aparelho em tempo real.
+  - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). Tema padrão no primeiro uso: **Elétrico**, com o modo seguindo o sistema.
+  - Nenhum componente com cor fixa: um teste ou lint falha se aparecer cor crua fora de `design/tokens`.
+- [ ] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
+  - O app já nasce com Pessoal e Trabalho; criar, renomear, escolher cor (da lista `cor.area.*`), definir apelidos e arquivar. Área não se apaga.
+  - Toda tarefa tem exatamente uma área; não existe tarefa sem área. Trocar de área é editar um campo. Área não é tag.
+  - Configuração **área padrão para itens novos**, de fábrica **Pessoal**, igual em todos os aparelhos (sincronizada). A área padrão não pode ser arquivada sem escolher outra.
+  - Filtro no topo de todas as telas que existirem; global (vale para todas) e lembrado entre aberturas, por aparelho, fora da sync.
+  - Tarefa nova nasce na área padrão (não na do filtro) e pode ser trocada antes de salvar. Se o filtro esconder a área em que foi salva, aparece o aviso "Salvo em <área>" com atalho para ver.
+  - Filtro ativo fica evidente (nome e cor da área); nunca parece que algo sumiu.
+  - Teste: filtro em Trabalho não impede lembrete de tarefa Pessoal (vale de verdade a partir da A4.4).
+  - Arquivar uma área esconde seus itens de todos os filtros sem apagar nada; desarquivar traz de volta.
+  - Teste: dois aparelhos novos que sincronizam ficam com uma Pessoal e uma Trabalho, não duas de cada.
 
 ---
 
@@ -162,13 +192,16 @@
 **Objetivo:** compromissos com lembrete que **nunca** falha, e o Google Calendar visível.
 
 - [ ] **A4.1** Como usuário, quero criar eventos com início, fim, dia inteiro e local.
+  - Evento tem área (como a tarefa, T2.12) e a Agenda respeita o filtro de área.
 - [ ] **A4.2** Como usuário, quero eventos recorrentes simples (diário, semanal, mensal, anual; RRULE básico).
 - [ ] **A4.3** Visões de dia, semana e mês.
 - [ ] **A4.4** Como usuário, quero **lembretes** em tarefas e eventos que disparem no horário exato, inclusive com o celular parado ou reiniciado.
   - Plugin de alarme da S1.1 promovido a código de produção.
   - Reagendamento idempotente após sync, boot e alterações.
+  - Lembretes disparam para todas as áreas, qualquer que seja o filtro (arquitetura §3.5).
 - [ ] **A4.5** Como usuário, quero uma tela de **Diagnóstico de lembretes**, que mostre o que falta permitir e abra o ajuste certo.
 - [ ] **A4.6** Como usuário, quero ver meu **Google Calendar** (via URL iCal secreta) na Agenda, somente leitura.
+  - Cada fonte pode ter uma área (ex.: calendário do trabalho → Trabalho); seus eventos seguem o filtro.
 - [ ] **A4.7** Notificações no desktop (com o app aberto ou na bandeja).
 
 ---
@@ -177,16 +210,20 @@
 
 **Objetivo:** apertar o microfone, falar e o item certo ser criado. Abrir o app e ver o dia.
 
-- [ ] **C5.1** Parser pt-BR (`texto → RascunhoDeItem`) com 100+ casos de teste: datas relativas, horários, recorrências, frequência, lembrete, evento vs tarefa.
+- [ ] **C5.1** Parser pt-BR (`texto → RascunhoDeItem`) com 100+ casos de teste: datas relativas, horários, recorrências, frequência, lembrete, evento vs tarefa, **menção explícita de área**.
+  - "#trabalho mandar relatório sexta" → área Trabalho, título sem a menção. Reconhece nome e apelidos da área. Sem menção, área padrão. Inferir área pelo conteúdo fica fora do MVP.
 - [ ] **C5.2** Como usuário, quero **tocar no microfone, falar e ver um cartão de confirmação** editável antes de salvar.
+  - O cartão sempre mostra a área (a mencionada no texto ou a padrão) e deixa trocar com um toque antes de salvar.
 - [ ] **C5.3** Como usuário, quando o app não entender, quero que o texto **vá para a Caixa de entrada**, sem erro e sem perder nada.
+  - Vai na área mencionada, se houver, senão na área padrão.
 - [ ] **C5.4** A mesma linguagem natural na caixa de texto de captura (digitada).
 - [ ] **C5.5** Atalho global de captura no desktop.
 - [ ] **C5.6** "Compartilhar com Prancheta" no Android.
 - [ ] **H5.1** Como usuário, quero a tela **Hoje**, com eventos do dia (locais + Google), tarefas de hoje, recorrências do dia e progresso dos hábitos.
+  - Respeita o filtro de área: ver o dia só pessoal, só trabalho ou tudo.
 - [ ] **H5.2** Limite sugerido de 3 prioridades.
 - [ ] **H5.3** Agendar uma tarefa num horário, arrastando-a para a linha do tempo do dia.
-- [ ] **H5.4** Busca global.
+- [ ] **H5.4** Busca global, respeitando o filtro de área (com atalho para buscar em Tudo).
 
 ---
 
@@ -195,6 +232,7 @@
 **Objetivo:** guardar estudo, listas e ideias.
 
 - [ ] **N6.1** Páginas em hierarquia (pai/filho), com reordenação.
+  - Página nova nasce na área padrão; subpáginas seguem a raiz. O Caderno respeita o filtro de área.
 - [ ] **N6.2** Editor rico: títulos, listas, checklists, negrito e itálico, links, citações, código.
 - [ ] **N6.3** Merge por bloco no sync.
 - [ ] **N6.4** Vínculos: mencionar tarefas, eventos e páginas dentro de uma página (`@`), com navegação.
@@ -213,8 +251,8 @@
 - [ ] **L7.1** Pareamento por QR code (desktop mostra, celular escaneia).
 - [ ] **L7.2** Como usuário, com os dois aparelhos ligados na mesma rede, quero tocar em "Sincronizar com PC" e trocar os dados.
 - [ ] **R7.1** Compactação de logs e snapshots.
-- [ ] **R7.2** Exportar Markdown, JSON e ICS. Importar JSON.
-- [ ] **R7.3** Onboarding: senha, chave de recuperação, permissões do Android, escolha de provedor.
+- [ ] **R7.2** Exportar Markdown, JSON e ICS (tudo ou uma área). Importar JSON.
+- [ ] **R7.3** Onboarding: senha, chave de recuperação, permissões do Android, escolha de provedor e de tema.
 - [ ] **R7.4** Bloqueio por PIN ou biometria (opcional).
 - [ ] **R7.5** Testes de cenários de conflito com 3 aparelhos.
 
@@ -234,7 +272,7 @@
 
 ## Pós-MVP (ideias priorizadas)
 
-1. OneDrive + interface de usuário de múltiplos espaços
+1. OneDrive + interface de usuário de múltiplos espaços (incluindo associar uma área a um espaço próprio)
 2. Voz no desktop (whisper.cpp local)
 3. Widget Android de captura
 4. Revisão semanal guiada
@@ -243,3 +281,7 @@
 7. Sync LAN em segundo plano com descoberta automática
 8. CRDT no Caderno
 9. Modo foco / pomodoro
+10. Temas criados pelo usuário (editor de cores com checagem de contraste e de atraso sem vermelho)
+11. Filtro com várias áreas ao mesmo tempo (ex.: Pessoal + Estudo)
+12. Silenciar uma área por horário (ex.: Trabalho fora do expediente), explícito e separado do filtro
+13. Inferir a área pelo conteúdo da descrição, sem menção explícita (ex.: "reunião com o cliente" → Trabalho)

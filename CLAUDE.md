@@ -1,6 +1,6 @@
 # Prancheta
 
-App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldade em se organizar. Local-first, sem backend, sync pela nuvem do usuário ou pela rede local. Projeto de um dev solo. O MVP é só para testes do autor.
+App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldade em se organizar. Tudo é separado por **áreas** (Pessoal, Trabalho, …), com filtro de área em todas as telas. Local-first, sem backend, sync pela nuvem do usuário ou pela rede local. Visual trocável por **temas** (Papel e caneta, Maré, Elétrico; cada um claro e escuro). Projeto de um dev solo. O MVP é só para testes do autor.
 
 ## Leia antes de trabalhar
 
@@ -34,6 +34,7 @@ Tauri 2 + TypeScript, SQLite, plugins Kotlin no Android, libsodium. Monorepo pnp
 ## Convenções
 
 - **Idioma:** documentação, textos da interface, histórias e mensagens de commit em **pt-BR**. Código (identificadores) pode usar pt-BR para termos de domínio (`Tarefa`, `Ocorrencia`, `Espaco`).
+- **Visual:** componentes usam só tokens semânticos de `design/tokens` (variáveis CSS); nenhuma cor crua no código. Toda tela tem que funcionar nos 3 temas, claro e escuro (arquitetura §12.1).
 - **Dependências:** questione cada uma nova (manutenção de projeto solo). Prefira poucas e bem mantidas; evite forks.
 - **Testes:** a lógica de domínio, parser e sync em TS puro com Vitest. Comportamento do Android só é "verificado" depois de testado em aparelho real.
 - **Servidores e processos longos:** não rode. Passe o comando para o usuário executar.

@@ -27,10 +27,13 @@ Derivados dos princípios do produto. Use-os para decidir em caso de dúvida.
 
 ## Tokens (fonte única)
 
-- Organize em conjuntos: `base` (paleta crua, escala de espaçamento e raios), `semantico/claro`, `semantico/escuro` (ex.: `cor.fundo`, `cor.texto.principal`, `cor.acento`, `cor.atraso-suave`), com temas *Claro* e *Escuro*.
-- Componentes usam **apenas tokens semânticos**, nunca valores crus.
+- A Prancheta tem **temas trocáveis** (arquitetura §12.1): **Papel e caneta**, **Maré** e **Elétrico**, nascidos das três direções da página *Rascunhos*. Cada um tem modo claro e escuro.
+- Organize em conjuntos: `base` (paletas cruas dos 3 temas, tipografia, escala de espaçamento e raios) e `tema/<nome>/<modo>` (ex.: `tema/mare/escuro`) com os tokens semânticos (`cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.acento`, `cor.atraso-suave`…). Configure no Penpot um tema por combinação tema/modo.
+- **Todo conjunto `tema/*` tem exatamente os mesmos nomes de token.** Token novo entra nos 6 de uma vez.
+- O tema muda só cores (e, se preciso, raios e sombras). Tipografia (Atkinson Hyperlegible), tamanhos e espaçamentos ficam em `base`, comuns a todos.
+- Componentes usam **apenas tokens semânticos**, nunca valores crus. Ao terminar uma tela, alterne os temas e confira contraste AA e atraso sem vermelho em todos.
 - Escala de espaçamento em múltiplos de 4. Tipografia com no máximo 5 tamanhos.
-- **Exportação:** depois de mudar tokens, exporte para `design/tokens/` (JSON no formato de design tokens) e avise que o frontend consome esse arquivo como variáveis CSS. Se a exportação via MCP não for possível, gere o JSON a partir dos valores lidos do arquivo e salve no repositório.
+- **Exportação:** depois de mudar tokens, exporte para `design/tokens/` (JSON no formato de design tokens) e avise que o frontend consome esses arquivos como variáveis CSS, um bloco por `[data-tema][data-modo]`. Se a exportação via MCP não for possível, gere o JSON a partir dos valores lidos do arquivo e salve no repositório.
 
 ## Telas
 
@@ -43,7 +46,7 @@ Derivados dos princípios do produto. Use-os para decidir em caso de dúvida.
   - "Dentista · sex 14:00"
   - "Comprar pão · amanhã"
   - "Ligar pra mãe · lembrete 19:00"
-- Telas do MVP: Hoje, Captura (texto e voz, com cartão de confirmação), Caixa de entrada, Lista de tarefas, Detalhe da tarefa (recorrência dos 3 tipos), Agenda (dia, semana, mês), Detalhe do evento, Caderno (árvore + página), Busca, Sync/Configurações, Diagnóstico de lembretes, Onboarding (senha + chave de recuperação), Pareamento LAN (QR).
+- Telas do MVP (inclua o seletor de tema e modo em Configurações): Hoje, Captura (texto e voz, com cartão de confirmação), Caixa de entrada, Lista de tarefas, Detalhe da tarefa (recorrência dos 3 tipos), Agenda (dia, semana, mês), Detalhe do evento, Caderno (árvore + página), Busca, Sync/Configurações, Diagnóstico de lembretes, Onboarding (senha + chave de recuperação), Pareamento LAN (QR).
 
 ## Ritmo de trabalho
 
