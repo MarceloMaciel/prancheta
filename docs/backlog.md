@@ -103,8 +103,8 @@
   - [x] lint e formatação: **Biome** *(uma dependência só; §13)*. `pnpm verificar` roda lint + typecheck + testes
   - [x] `apps/app` com Tauri + React *(compila: `cargo check`, typecheck e `vite build` ok; aberto no desktop com `pnpm --filter @prancheta/app tauri dev` em 2026-12-13. `tauri android init` fica para quando o app precisar rodar no celular)*
   - Riscos: com Flutter, a lógica de domínio vira Dart e os pacotes TS se perdem. Por isso F1.1 vem depois dos spikes bloqueantes (dia 4).
-- [~] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
-  - [~] GitHub Actions: lint + testes dos pacotes em todo push *(`.github/workflows/ci.yml`: `biome ci`, typecheck e Vitest em Node 24; passos conferidos localmente em 2026-12-13. Falta ver a primeira execução verde no GitHub depois do push)*
+- [x] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
+  - [x] GitHub Actions: lint + testes dos pacotes em todo push *(`.github/workflows/ci.yml`: `biome ci`, typecheck e Vitest em Node 24; primeira execução verde no GitHub em 2026-12-13, 24 s, 36 testes)*
 - [x] **F1.3** Esquema SQLite v1 com UUIDv7, HLC por campo, apagamento lógico e ordem fracionária.
   - [x] SQL de migração v1 para as entidades de §3.2 (`espaco`, `area`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao` *(`packages/dominio/sql/0001_esquema_v1.sql`; tabelas `STRICT`, sem foreign key, `DELETE` recusado por gatilho, `operacao` append-only; testado com o SQLite do Node)*
   - [x] `area_id` obrigatório (`NOT NULL`) em `tarefa`, `evento`, `pagina` e `fonte_calendario`; semente com as áreas Pessoal e Trabalho com **IDs fixos** (arquitetura §3.5)
