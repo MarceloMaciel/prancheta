@@ -1,4 +1,6 @@
 import { addPluginListener, invoke } from "@tauri-apps/api/core";
+import { ligarBanco } from "./banco";
+import { ligarPasta } from "./pasta";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -353,4 +355,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   ligarEventosVoz();
   atualizarDisponibilidadeVoz();
+
+  ligarBanco();
+  ligarPasta();
 });

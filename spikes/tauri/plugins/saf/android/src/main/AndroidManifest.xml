@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SAF não precisa de permissão no manifesto: o acesso vem da escolha do usuário
+     (ACTION_OPEN_DOCUMENT_TREE) e da permissão persistente do URI. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

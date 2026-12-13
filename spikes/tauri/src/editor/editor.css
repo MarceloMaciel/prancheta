@@ -1,0 +1,25 @@
+/* S1.6: só o necessário para ler e digitar; sem tokens (spike). */
+.editor .ProseMirror {
+  outline: 1px solid GrayText;
+  padding: 0.75rem;
+  min-height: 50vh;
+  line-height: 1.5;
+}
+.editor ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.editor ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.5rem;
+}
+.editor ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.medicao {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+  padding: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+}

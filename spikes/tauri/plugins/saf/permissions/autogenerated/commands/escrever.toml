@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-escrever"
+description = "Enables the escrever command without any pre-configured scope."
+commands.allow = ["escrever"]
+
+[[permission]]
+identifier = "deny-escrever"
+description = "Denies the escrever command without any pre-configured scope."
+commands.deny = ["escrever"]
