@@ -1,0 +1,40 @@
+# F1.2: lint, typecheck e testes dos pacotes TS em todo push.
+# Builds de APK, Windows e AppImage ficam para a F2.0.
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # A versão do pnpm vem do campo packageManager do package.json.
+      - uses: pnpm/action-setup@v6
+
+      # Node 24: os testes do esquema usam o node:sqlite.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint e formatação (Biome)
+        run: pnpm exec biome ci
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Testes (Vitest)
+        run: pnpm test
