@@ -1,3 +1,7 @@
-// @prancheta/dominio — esqueleto da F1.1. O conteúdo chega nas histórias seguintes (ver docs/backlog.md).
+// @prancheta/dominio — entidades, esquema e utilitários de domínio (TS puro).
+
+export * from "./esquema";
+export * from "./ordem";
+export * from "./uuid";
 
 export const PACOTE = "@prancheta/dominio";

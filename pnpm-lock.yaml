@@ -228,7 +228,11 @@ importers:
 
   packages/cripto: {}
 
-  packages/dominio: {}
+  packages/dominio:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
 
   packages/parser: {}
 

@@ -1,3 +1,5 @@
-// @prancheta/sync — esqueleto da F1.1. O conteúdo chega nas histórias seguintes (ver docs/backlog.md).
+// @prancheta/sync — HLC, log de operações, merge e provedores (TS puro).
+
+export * from "./hlc";
 
 export const PACOTE = "@prancheta/sync";

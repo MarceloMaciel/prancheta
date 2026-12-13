@@ -97,22 +97,22 @@
 
 ### Fundação
 
-- [~] **F1.1** Monorepo pnpm com `apps/app` e `packages/{dominio,parser,sync,cripto}`, com lint, formatação e testes (Vitest).
+- [x] **F1.1** Monorepo pnpm com `apps/app` e `packages/{dominio,parser,sync,cripto}`, com lint, formatação e testes (Vitest).
   - [x] `pnpm-workspace.yaml` com `apps/*`, `packages/*`, `plugins/*` *(`spikes/*` continua no workspace até a pasta ser apagada, porque o spike ainda é usado em 2026-12-20; §13)*
   - [x] pacotes TS puros com `tsconfig` base, Vitest e um teste de exemplo cada *(`tsconfig.base.json` estrito com `noUncheckedIndexedAccess`; pacotes exportam o próprio `.ts`, sem build)*
   - [x] lint e formatação: **Biome** *(uma dependência só; §13)*. `pnpm verificar` roda lint + typecheck + testes
-  - [~] `apps/app` com Tauri + React *(compila: `cargo check`, typecheck e `vite build` ok; falta abrir com `pnpm --filter @prancheta/app tauri dev`. `tauri android init` fica para quando o app precisar rodar no celular)*
+  - [x] `apps/app` com Tauri + React *(compila: `cargo check`, typecheck e `vite build` ok; aberto no desktop com `pnpm --filter @prancheta/app tauri dev` em 2026-12-13. `tauri android init` fica para quando o app precisar rodar no celular)*
   - Riscos: com Flutter, a lógica de domínio vira Dart e os pacotes TS se perdem. Por isso F1.1 vem depois dos spikes bloqueantes (dia 4).
 - [ ] **F1.2** CI roda lint e testes dos pacotes. *(Builds de APK, Windows e AppImage movidos para a sprint 2 como **F2.0**, 2026-12-13.)*
   - [ ] GitHub Actions: lint + testes dos pacotes em todo push
-- [ ] **F1.3** Esquema SQLite v1 com UUIDv7, HLC por campo, apagamento lógico e ordem fracionária.
-  - [ ] SQL de migração v1 para as entidades de §3.2 (`espaco`, `area`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao`
-  - [ ] `area_id` obrigatório (`NOT NULL`) em `tarefa`, `evento`, `pagina` e `fonte_calendario`; semente com as áreas Pessoal e Trabalho com **IDs fixos** (arquitetura §3.5)
-  - [ ] tabela `configuracao` (linha única, ID fixo, sincronizada) com `area_padrao_id` = Pessoal
-  - [ ] decidir onde guardar o HLC por campo (coluna JSON `hlc` por linha vs. tabela `campo_hlc`); registrar em §13
-  - [ ] utilitários TS puros com testes: UUIDv7, HLC (gerar, comparar, receber), índice fracionário
+- [x] **F1.3** Esquema SQLite v1 com UUIDv7, HLC por campo, apagamento lógico e ordem fracionária.
+  - [x] SQL de migração v1 para as entidades de §3.2 (`espaco`, `area`, `tarefa`, `ocorrencia`, `evento`, `pagina`, `bloco`, `vinculo`, `anexo`, `fonte_calendario`) + tabela `operacao` *(`packages/dominio/sql/0001_esquema_v1.sql`; tabelas `STRICT`, sem foreign key, `DELETE` recusado por gatilho, `operacao` append-only; testado com o SQLite do Node)*
+  - [x] `area_id` obrigatório (`NOT NULL`) em `tarefa`, `evento`, `pagina` e `fonte_calendario`; semente com as áreas Pessoal e Trabalho com **IDs fixos** (arquitetura §3.5)
+  - [x] tabela `configuracao` (linha única, ID fixo, sincronizada) com `area_padrao_id` = Pessoal
+  - [x] decidir onde guardar o HLC por campo (coluna JSON `hlc` por linha vs. tabela `campo_hlc`); registrar em §13 *(**coluna JSON**, 2026-12-13)*
+  - [x] utilitários TS puros com testes: UUIDv7, HLC (gerar, comparar, receber), índice fracionário
   - Camada: `packages/dominio` (esquema) e `packages/sync` (HLC)
-  - Riscos: a forma do HLC por campo afeta toda a sprint 3; vale meia hora de discussão antes.
+  - Fica para a sprint 2, com a camada de operações: registrar a migração no `tauri-plugin-sql` do `apps/app` e persistir o último HLC do aparelho.
 - [x] **F1.4** Escolher React ou Svelte (registrar o motivo). *(**React**, 2026-12-13)*
   - [x] decidir com base em S1.6 (integração TipTap, tamanho do bundle, fluidez no Android); registrar em §13 *(digitação empatada; pesaram `@tiptap/react` com NodeViews, o ecossistema e a fluidez percebida)*
   - Temas não pesam na escolha: são variáveis CSS na raiz, iguais nos dois.
@@ -187,10 +187,13 @@
 - [ ] **Y3.2** Interface `ProvedorArmazenamento` + provedor **Pasta local**.
 - [ ] **Y3.3** Provedor **Google Drive** (`drive.file`).
 - [ ] **Y3.4** Como usuário, quero que alterações em campos diferentes do mesmo item, feitas offline em dois aparelhos, **não se percam**.
+  - [ ] uma operação que chega **antes da criação do item** não se perde: o aparelho C lê o log de B (que renomeou a tarefa) antes do log de A (que a criou), e o título final é o de B. Caminhos: aplicar as operações de todos os logs ordenadas por HLC em cada rodada, ou guardar as de itens ainda desconhecidos numa tabela de pendentes até o item chegar. O merge por `UPDATE` condicional sozinho perde essa alteração em silêncio, porque `titulo`, `area_id` e `ordem` são `NOT NULL` e não há linha provisória *(revisão da F1.3)*
+  - [ ] teste de propriedade: as mesmas operações aplicadas em qualquer ordem dão o mesmo banco
 - [ ] **Y3.5** Como usuário, quando eu editar o mesmo campo em dois aparelhos offline, quero que a mais recente prevaleça e que a **outra fique no histórico**, com um aviso.
+  - [ ] um aparelho com o **relógio muito adiantado** (ex.: data em 2030) não vence para sempre nem arrasta o relógio dos outros: `receber` do HLC tem um limite de desvio, e a operação além do limite gera aviso em vez de ser aplicada em silêncio *(revisão da F1.3; hoje `receber` aceita qualquer HLC)*
 - [ ] **Y3.6** Como usuário, quero que meus dados na nuvem fiquem **criptografados** com minha senha.
 - [ ] **Y3.7** Como usuário, quero uma **chave de recuperação** no onboarding.
-- [ ] **Y3.8** Tabela `espaco` com `provedores[]` e um espaço padrão (sem interface de usuário para múltiplos espaços ainda).
+- [ ] **Y3.8** Tabela `espaco` com `provedores[]` e um espaço padrão (sem interface de usuário para múltiplos espaços ainda). *(Tabela e espaço padrão com ID fixo já existem desde a F1.3; falta a interface `ProvedorArmazenamento` ligada a eles.)*
 - [ ] **Y3.9** Sincronizar ao abrir o app, ao voltar ao primeiro plano e com um botão manual. Indicador de status discreto.
 
 ---
