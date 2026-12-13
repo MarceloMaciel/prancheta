@@ -1,0 +1,14 @@
+{
+  "name": "@prancheta/parser",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Linguagem natural pt-BR: texto → rascunho de item (TS puro).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

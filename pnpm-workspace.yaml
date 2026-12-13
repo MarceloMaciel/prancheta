@@ -1,4 +1,9 @@
 packages:
+  - "apps/*"
+  - "packages/*"
+  - "plugins/*"
+  # O spike continua no workspace enquanto for usado (conferência do refresh token da S1.3 em
+  # 2026-12-20). Sai daqui quando a pasta spikes/ for apagada.
   - "spikes/*"
 
 allowBuilds:

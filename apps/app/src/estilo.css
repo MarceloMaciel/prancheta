@@ -1,0 +1,25 @@
+/* Só tokens semânticos de design/tokens; nenhuma cor crua (CLAUDE.md, arquitetura §12.1). */
+:root {
+  background: var(--cor-fundo);
+  color: var(--cor-texto-principal);
+  font-family: var(--fonte-familia);
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--espaco-4);
+}
+
+.app h1 {
+  font-size: var(--fonte-tamanho-titulo);
+  font-weight: var(--fonte-peso-negrito);
+}
+
+.app p {
+  color: var(--cor-texto-secundario);
+}

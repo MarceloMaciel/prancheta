@@ -1,0 +1,14 @@
+{
+  "name": "@prancheta/dominio",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Entidades, recorrência e regras anti-culpa da Prancheta (TS puro).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

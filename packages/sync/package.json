@@ -1,0 +1,14 @@
+{
+  "name": "@prancheta/sync",
+  "private": true,
+  "version": "0.0.0",
+  "description": "HLC, log de operações, merge e provedores de armazenamento (TS puro).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}
