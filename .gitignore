@@ -1,0 +1,41 @@
+# Dependências
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+build/
+out/
+target/
+*.apk
+*.aab
+*.msi
+*.AppImage
+
+# Android / Gradle
+.gradle/
+local.properties
+*.keystore
+*.jks
+
+# Ambiente e segredos (nunca versionar)
+.env
+.env.*
+!.env.example
+*.pem
+client_secret*.json
+credentials*.json
+
+# Claude Code: configurações locais (as skills em .claude/skills são versionadas)
+.claude/settings.local.json
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Testes e logs
+coverage/
+*.log

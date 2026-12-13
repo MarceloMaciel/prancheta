@@ -1,0 +1,40 @@
+# Prancheta
+
+App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldade em se organizar. Local-first, sem backend, sync pela nuvem do usuário ou pela rede local. Projeto de um dev solo. O MVP é só para testes do autor.
+
+## Leia antes de trabalhar
+
+- **[docs/arquitetura.md](docs/arquitetura.md)**: decisões técnicas e de produto. **São vinculantes.** Se algo precisar mudar, proponha e registre no §13.
+- **[docs/backlog.md](docs/backlog.md)**: sprints, histórias e critérios de aceite. É a única fonte de tarefas.
+
+## Skills do projeto
+
+| Quando | Skill |
+|---|---|
+| Começar ou fechar sprint, "o que faço agora?" | `planejar-sprint` |
+| Implementar um item do backlog | `implementar-historia` |
+| Antes de commit ou PR | `revisar-mudanca` (complementa `/code-review`) |
+| Desenhar no Penpot | `penpot-prancheta` |
+
+## Stack
+
+Tauri 2 + TypeScript, SQLite, plugins Kotlin no Android, libsodium. Monorepo pnpm (`apps/`, `packages/`, `plugins/`, `spikes/`). Plano B: Flutter, decidido no fim do spike da sprint 1.
+
+## Invariantes (nunca violar)
+
+1. Toda escrita de dados passa pela camada de operações com HLC; nada de SQL de escrita direto.
+2. Apagar é lógico (`apagadoEm`). IDs são UUIDv7.
+3. Um aparelho nunca escreve nem apaga arquivos de outro aparelho no destino de sync.
+4. Segredos só no keystore do sistema; nunca em código, banco, arquivo ou log. Conteúdo do usuário nunca em log.
+5. Nenhuma rede além dos destinos configurados pelo usuário. Zero telemetria.
+6. Recorrências perdidas não acumulam; atraso nunca é vermelho.
+7. A captura (texto ou voz) nunca perde o que foi dito: na dúvida, vai para a Caixa de entrada.
+8. Alarmes são recalculados de forma idempotente a partir do banco.
+
+## Convenções
+
+- **Idioma:** documentação, textos da interface, histórias e mensagens de commit em **pt-BR**. Código (identificadores) pode usar pt-BR para termos de domínio (`Tarefa`, `Ocorrencia`, `Espaco`).
+- **Dependências:** questione cada uma nova (manutenção de projeto solo). Prefira poucas e bem mantidas; evite forks.
+- **Testes:** a lógica de domínio, parser e sync em TS puro com Vitest. Comportamento do Android só é "verificado" depois de testado em aparelho real.
+- **Servidores e processos longos:** não rode. Passe o comando para o usuário executar.
+- **Commits:** só quando o usuário pedir.
