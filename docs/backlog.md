@@ -10,6 +10,13 @@
 
 ## Sprint 1 — Fundação + spike
 
+**Status: fechada em 2026-12-13.** Spike e fundação entregues; *go* para o Tauri. Ficaram o refresh token da S1.3 (conferência marcada para 2026-12-20) e o design (D1.1, o restante da D1.2 e a D1.3), que passam para a sprint 2.
+
+**Retro:**
+- Funcionou: atacar primeiro o código nativo no aparelho real. Os três bloqueantes passaram cedo, e os resultados medidos (`RESULTADO-S1.x.md`) viraram decisões concretas no §13 (log por rodada de sync, `executar_lote`, React).
+- Travou: o design ficou para trás. Só os tokens do Elétrico saíram (claro e escuro), sem lista de telas nem telas no Penpot. Além disso, o teste de 7 dias do refresh token não cabe numa sprint de uma semana.
+- Muda na próxima: o design da sprint 2 vem antes da interface do mesmo dia (dias 1–3), e a camada de operações vem antes de qualquer tela. Uma tela sem desenho usa o layout mais simples possível com tokens semânticos, em vez de esperar o Penpot.
+
 **Objetivo:** responder "Tauri aguenta?" com código descartável, e deixar a fundação pronta (monorepo, CI, modelo de dados, tokens de design).
 
 **Decisão no fim da sprint:** *go* (segue com Tauri) ou *no-go* (troca para Flutter). Registrar em arquitetura.md §13.
@@ -62,7 +69,7 @@
   - Notas: no Android o Tauri repassa ao Kotlin os comandos que o Rust não trata; o plugin de voz não tem comandos em Rust, só a lista para as permissões.
   - Camada: `spikes/tauri/plugins/voz`
   - Riscos: `SpeechRecognizer` precisa rodar na main thread; no Android 13+ o reconhecimento on-device (`createOnDeviceSpeechRecognizer`) pode se comportar diferente do padrão; Samsung pode usar outro motor como padrão.
-- [~] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API). *(desktop e Android ✅ em 2026-12-13; falta só a verificação do refresh token, que fecha na sprint 2. Não bloqueia o go/no-go)*
+- [-] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API). *(desktop e Android ✅ em 2026-12-13. A verificação do refresh token passou para a sprint 2 como **S2.1**. Não bloqueou o go/no-go)*
   - Grava e lê um arquivo numa pasta criada pelo app, nos dois
   - Confirma o comportamento do refresh token em "Teste" e "Em produção"
   - Tarefas:
@@ -121,10 +128,10 @@
 
 > **Temas (2026-12-13):** o visual é trocável por tema (arquitetura §12.1). As três direções dos *Rascunhos* no Penpot (Papel e caneta, Maré, Elétrico) viram os três temas do MVP, cada um com claro e escuro. As telas são desenhadas uma vez só, com tokens semânticos, e conferidas nos temas.
 
-- [ ] **D1.1** Arquitetura de informação: lista de telas e navegação (texto).
+- [-] **D1.1** Arquitetura de informação: lista de telas e navegação (texto). *(não começou; passou para a sprint 2 como **D2.1**, 2026-12-13)*
   - [ ] lista de telas do MVP e navegação celular (abas) vs. desktop (barra lateral), em `docs/telas.md`
   - [ ] onde fica o **filtro de área** em cada tela (celular e desktop) e como ele mostra que está ativo (arquitetura §3.5)
-- [ ] **D1.2** Tokens no Penpot com **temas**: `base` comum + `tema/<nome>/<modo>` para Papel e caneta, Maré e Elétrico, cada um claro e escuro (6 combinações), exportados para `design/tokens`.
+- [-] **D1.2** *(em parte: `base` e Elétrico claro e escuro exportados para `design/tokens`, com `cor.area.1`…`6`; Papel e caneta e Maré passaram para a sprint 2 como **D2.2**, 2026-12-13)* Tokens no Penpot com **temas**: `base` comum + `tema/<nome>/<modo>` para Papel e caneta, Maré e Elétrico, cada um claro e escuro (6 combinações), exportados para `design/tokens`.
   - [ ] `base`: paletas cruas dos 3 temas, tipografia (Atkinson Hyperlegible, até 5 tamanhos), espaçamento em múltiplos de 4, raios
   - [ ] lista fechada de tokens semânticos, igual em todos os temas (`cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.texto.secundario`, `cor.acento`, `cor.atraso-suave`, `cor.perigo`…)
   - [ ] cores de área `cor.area.1`…`cor.area.N` (sugestão: 6), distinguíveis entre si e AA nos 6 temas/modos, nenhuma vermelha
@@ -133,7 +140,7 @@
   - [ ] em todos os 6: sem vermelho para atraso (princípio 2) e contraste AA conferido
   - [ ] exportar para `design/tokens` como JSON + variáveis CSS, um bloco por `[data-tema][data-modo]`
   - Riscos: 6 combinações multiplicam a conferência de contraste; se apertar, o modo escuro de um tema pode ficar para a sprint 2.
-- [ ] **D1.3** Telas para celular e desktop: Hoje, Captura (texto + voz), Caixa de entrada, Detalhe da tarefa.
+- [-] **D1.3** *(nenhuma tela no repositório; passou para a sprint 2 como **D2.3**, 2026-12-13)* Telas para celular e desktop: Hoje, Captura (texto + voz), Caixa de entrada, Detalhe da tarefa.
   - [ ] componentes e telas usam só tokens semânticos (nenhuma cor crua), para funcionarem em qualquer tema
   - [ ] componente **filtro de área** (Tudo / Pessoal / Trabalho / …) no topo das telas, com estado ativo evidente; marcador de área nos itens; seletor de área no cartão de confirmação e no detalhe
   - [ ] conferir cada tela pronta nos 3 temas (claro e escuro) antes de dar por feita
@@ -146,26 +153,120 @@
 
 **Objetivo:** usar a Prancheta para as próprias tarefas no PC e no celular, ainda sem sync.
 
+**Período:** 2026-12-14 a 2026-12-18 (+ conferência da S2.1 em 2026-12-20).
+
+**Ordem de ataque (por risco):**
+
+| Dia | Foco | Em paralelo (design) |
+|---|---|---|
+| 1 | O2.0 inteira: `executar_lote`, migração no app, HLC persistido, `tauri android init` e app no aparelho | D2.1 |
+| 2 | Domínio e operações de T2.1 e T2.12; início do domínio de recorrência (T2.5–T2.8) | D2.2, D2.3 (lista e detalhe) |
+| 3 | Recorrência no domínio (T2.5–T2.8), TS puro com testes | D2.3 (recorrência, adiamento, áreas) |
+| 4 | Interface: lista, detalhe, Caixa de entrada, quando, prazo, filtro de área, temas (T2.1–T2.4, T2.11, T2.12) | D2.4 |
+| 5 | Interface de recorrência e adiamento (T2.5–T2.9); verificação no aparelho real | D2.4 |
+
+**Capacidade (2026-12-13):** a sprint passa de 5 dias (~6,5 dias de código, mais o design). O autor decidiu **não cortar nada** e aceitar o atraso. Se a sprint atrasar, F2.0 e T2.10 ficam por último.
+
+- [ ] **S2.1** Conferir o refresh token do Google no desktop. *(Veio da S1.3.)*
+  - [ ] em 2026-12-20, abrir o spike no desktop e gravar/ler no Drive sem novo login (primeiro login em Teste: 2026-12-13)
+  - [ ] se expirou: publicar o app "Em produção" no Google Cloud, logar de novo e marcar outra conferência 7 dias depois
+  - [ ] registrar o resultado em `spikes/tauri/RESULTADO-S1.3.md` e, se mudar algo, no §13
+  - Camada: `spikes/tauri`
+  - Riscos: em Teste o refresh token expira em 7 dias por regra do Google; se "Em produção" exigir verificação para `drive.file`, a Y3.3 precisa de um plano B.
+
+- [ ] **O2.0** Camada de operações local: toda escrita grava a linha e a operação com HLC numa transação (invariante 1). *(Veio da F1.3. Não é história de usuário: é a base de todas as histórias desta sprint. A Y3.1 fica com o log em arquivo e os testes de propriedade do merge.)*
+  - [ ] `tauri-plugin-sql` no `apps/app` com a migração `0001_esquema_v1.sql` registrada; conferir no desktop
+  - [ ] comando Rust `executar_lote([{sql, args}])` numa transação do sqlx sobre o pool do plugin (portar do spike S1.4)
+  - [ ] `aparelhoId` gerado no primeiro uso e guardado como preferência do aparelho; último HLC persistido, para o relógio nunca voltar depois de reiniciar
+  - [ ] `packages/sync`: montar o lote de uma alteração (`UPDATE` condicional por campo com `json_extract(hlc, …)` + `INSERT` em `operacao`), testado com o SQLite do Node
+  - [ ] fachada `escrever(entidade, id, mudancas)` no app; leituras num módulo separado; check no `pnpm verificar` que falha com `INSERT`/`UPDATE` fora da camada
+  - [ ] `tauri android init` no `apps/app`; app abre no aparelho e grava/lê uma tarefa de teste
+  - Camada: `packages/sync`, `packages/dominio`, `apps/app/src-tauri`
+  - Riscos: é a fundação das outras histórias; se atrasar, a sprint atrasa junto. Dependências novas no Rust: `tauri-plugin-sql` e `sqlx` (já avaliadas no spike).
+
+### Design (em paralelo, dias 1–5)
+
+- [ ] **D2.1** Arquitetura de informação em `docs/telas.md`. *(Veio da D1.1.)*
+  - [ ] lista de telas do MVP; navegação no celular (abas) e no desktop (barra lateral)
+  - [ ] onde fica o filtro de área em cada tela e como ele mostra que está ativo
+  - [ ] onde ficam Ajustes (tema, áreas, área padrão)
+- [ ] **D2.2** Tokens de Papel e caneta e Maré, claro e escuro, no Penpot e em `design/tokens`. *(Veio da D1.2.)*
+  - [ ] mesma lista de tokens semânticos do Elétrico, incluindo `cor.area.1`…`6`
+  - [ ] AA e nada de vermelho para atraso nos 4 novos pares tema/modo
+  - [ ] exportar JSON + blocos `[data-tema][data-modo]` em `tokens.css`
+  - Riscos: se apertar, o modo escuro de um tema fica para a sprint 3 e a T2.11 entra com o que houver.
+- [ ] **D2.3** Telas da sprint 2, celular e desktop, só com tokens semânticos. *(Veio da D1.3, sem Hoje e Captura.)*
+  - [ ] lista de tarefas (Hoje / Esta semana / Algum dia), Caixa de entrada, Detalhe da tarefa
+  - [ ] componente filtro de área, marcador de área e seletor de área
+  - [ ] editor de recorrência (3 tipos) e progresso da frequência (3/5)
+  - [ ] sugestão gentil de adiamento
+  - [ ] Ajustes: tema e modo; áreas (criar, renomear, cor, apelidos, arquivar) e área padrão
+  - [ ] conferir cada tela nos temas que já existirem
+- [ ] **D2.4** Telas da sprint 3 (design uma sprint à frente): onboarding de senha e chave de recuperação, indicador de sync, aviso de conflito com histórico. Hoje e Captura ficam para o design da sprint 4 (código na 5).
+
+### Histórias
+
 - [ ] **F2.0** CI gera APK (debug assinado), instalador Windows e AppImage. *(Veio da F1.2.)*
-  - Riscos: build Android no CI é lento e chato de configurar; depende de `apps/app` existir.
+  - [ ] workflow manual (`workflow_dispatch`) com os 3 builds e os artefatos anexados
+  - [ ] keystore de debug como segredo do GitHub (nunca no repositório)
+  - Camada: `.github/workflows`
+  - Riscos: build Android no CI é lento e chato de configurar.
 
 - [ ] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
   - Concluir tem desfazer. Apagar é lógico.
+  - [ ] `packages/dominio`: tipo `Tarefa` e validações (título não vazio, área obrigatória, `ordem` por índice fracionário)
+  - [ ] operações: criar (na área padrão), editar campo, concluir, desfazer conclusão, apagar (`apagadoEm`)
+  - [ ] interface: lista, criar com uma linha de texto, detalhe/edição, concluir com aviso "Desfazer" por alguns segundos
+  - Camada: `packages/dominio`, `apps/app`
 - [ ] **T2.2** Como usuário, quero uma **Caixa de entrada**, para jogar coisas lá sem decidir nada.
+  - [ ] regra no domínio: Caixa de entrada = tarefa sem `quando`, sem prazo e sem recorrência (nenhum campo novo)
+  - [ ] tela da Caixa de entrada com criação rápida (só título, sem parser; o parser chega na C5.4)
+  - [ ] tirar da Caixa com um toque: Hoje / Esta semana / Algum dia
+  - Dúvida: uma tarefa com prazo mas sem `quando` sai da Caixa? Proposta: sim, a decisão de prazo já é uma decisão.
 - [ ] **T2.3** Como usuário, quero dizer **quando** pretendo fazer (Hoje / Esta semana / Algum dia) sem precisar de data.
+  - [ ] campo `quando` com troca rápida no item e no detalhe
+  - [ ] listas Hoje, Esta semana e Algum dia, reordenáveis (índice fracionário)
+  - Dúvida: o que acontece com uma tarefa "Hoje" não feita quando o dia vira? Proposta: continua em Hoje, sem marca de atraso (invariante 6); a contagem de adiamentos (T2.9) é só para adiamento explícito.
 - [ ] **T2.4** Como usuário, quero dar **prazo** a uma tarefa, para saber o limite.
+  - [ ] campo `prazo` (data, sem hora) no detalhe; exibição relativa ("sexta", "amanhã")
+  - [ ] prazo vencido usa `cor.atraso-suave`, nunca vermelho; teste de componente garante isso
 - [ ] **T2.5** Como usuário, quero tarefas **recorrentes de data fixa** (conta de luz todo dia 10).
+  - [ ] formato de `recorrencia` (JSON) com os 3 tipos, validado no domínio
+  - [ ] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local
+  - [ ] decidir: subconjunto próprio vs. biblioteca `rrule` (registrar no §13). Recomendação: subconjunto próprio, reaproveitado na A4.2, sem dependência nova
+  - Camada: `packages/dominio/src/recorrencia`
+  - Riscos: fuso, horário de verão e dia 31 em mês curto; testes com datas fixas.
 - [ ] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).
+  - [ ] próxima ocorrência = data da conclusão + intervalo (dias, semanas, meses); desfazer a conclusão desfaz a próxima
 - [ ] **T2.7** Como usuário, quero tarefas **recorrentes por frequência** (louça 5x/semana), com o progresso visível.
+  - [ ] meta por período (semana ou mês); cada conclusão registra uma no período atual
+  - [ ] progresso "3/5" na lista (o Hoje chega na H5.1)
+  - Dúvida: a semana começa na segunda? Proposta: segunda, fixo no MVP.
 - [ ] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
+  - [ ] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual
+  - [ ] rodar ao abrir o app e ao virar o dia com o app aberto
+  - [ ] **ID determinístico** da ocorrência a partir de `tarefaId + referencia` (ex.: UUIDv5-like), para dois aparelhos não criarem a mesma ocorrência duas vezes depois da sync
+  - [ ] testes: 3 dias sem abrir, virar a semana com 2/5, rodar duas vezes seguidas
+  - Riscos: o ID determinístico foge da regra "UUIDv7 em tudo" (invariante 2); precisa de registro no §13 antes de implementar.
 - [ ] **T2.9** Como procrastinador, quero **adiar** uma tarefa e, a partir do 3º adiamento, receber uma sugestão gentil (quebrar, mover para Algum dia ou apagar).
+  - [ ] ação "Adiar": Hoje → amanhã (continua Hoje no dia seguinte), Esta semana → próxima semana; incrementa `adiamentos`
+  - [ ] no 3º adiamento, cartão gentil com: quebrar, mover para Algum dia, apagar, ou "só adiar"
+  - [ ] "quebrar" no MVP: cria tarefas novas na mesma área a partir de linhas digitadas e apaga (logicamente) a original
+  - Dúvida: "adiar para amanhã" precisa de um campo de data (ex.: `adiadaAte`)? O modelo atual não tem. Proposta: usar `horarioAgendado` só com a data, sem criar campo.
 - [ ] **T2.10** Como usuário, quero etiquetar tarefas com **tags** livres, que cruzam áreas.
   - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
+  - [ ] campo `tags[]`, edição no detalhe, filtro por tag na lista
+  - Riscos: `#trabalho` já é menção de área no parser (§3.5); tag com `#` exige regra de desempate na C5.1.
 - [ ] **T2.11** Como usuário, quero **escolher o tema** (Papel e caneta, Maré, Elétrico) e o modo (sistema, claro, escuro), para deixar o app do meu jeito.
   - A troca é imediata, sem reiniciar. O modo "sistema" acompanha o claro/escuro do aparelho em tempo real.
   - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). Tema padrão no primeiro uso: **Elétrico**, com o modo seguindo o sistema.
   - Nenhum componente com cor fixa: um teste ou lint falha se aparecer cor crua fora de `design/tokens`.
+  - [ ] preferência local de tema e modo (`localStorage` do WebView, sem dependência nova), aplicada antes do primeiro desenho para não piscar
+  - [ ] tela de Ajustes com tema e modo (sistema, claro, escuro); troca só muda `data-tema`/`data-modo`
+  - [ ] script no `pnpm verificar` que falha com `#hex`, `rgb(`/`hsl(` ou cor nomeada fora de `design/tokens`
+  - Camada: `apps/app`, `design/tokens`
+  - Riscos: depende da D2.2 para Papel e caneta e Maré; sem eles, a T2.11 fecha com o Elétrico e os outros entram quando os tokens chegarem.
 - [ ] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
   - O app já nasce com Pessoal e Trabalho; criar, renomear, escolher cor (da lista `cor.area.*`), definir apelidos e arquivar. Área não se apaga.
   - Toda tarefa tem exatamente uma área; não existe tarefa sem área. Trocar de área é editar um campo. Área não é tag.
@@ -176,6 +277,15 @@
   - Teste: filtro em Trabalho não impede lembrete de tarefa Pessoal (vale de verdade a partir da A4.4).
   - Arquivar uma área esconde seus itens de todos os filtros sem apagar nada; desarquivar traz de volta.
   - Teste: dois aparelhos novos que sincronizam ficam com uma Pessoal e uma Trabalho, não duas de cada.
+  - [ ] `packages/dominio`: regras de área (padrão não arquiva, sempre uma ativa, cor só de `cor.area.*`, apelidos únicos entre áreas ativas)
+  - [ ] operações: criar, renomear, trocar cor, apelidos, arquivar, desarquivar; trocar a área padrão em `configuracao`
+  - [ ] item com área desconhecida aparece na área padrão, sem mudar o dado gravado (teste de domínio)
+  - [ ] estado do filtro (Tudo ou uma área) como preferência local, global entre telas
+  - [ ] componente filtro no topo, marcador de área (nome ou ícone, não só cor) nos itens, seletor de área no detalhe e na criação
+  - [ ] aviso "Salvo em <área>" com atalho, quando o filtro esconde o item recém-salvo
+  - [ ] tela de áreas em Ajustes
+  - Camada: `packages/dominio`, `apps/app`
+  - Notas: o teste de dois aparelhos depende da sync (Y3.4); nesta sprint, só o teste da semente com IDs fixos (já existe desde a F1.3). O teste do lembrete vale a partir da A4.4.
 
 ---
 
