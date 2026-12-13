@@ -16,6 +16,41 @@
         <button id="ping">Ping</button>
         <pre id="ping-resultado">—</pre>
       </section>
+      <section>
+        <h2>S1.1 · Alarme exato</h2>
+        <ul id="diagnostico"><li>—</li></ul>
+        <p class="botoes">
+          <button id="pedir-notificacoes">Permitir notificações</button>
+          <button id="ajuste-bateria">Ignorar otimização de bateria</button>
+          <button id="ajuste-alarmes">Ajuste de alarmes exatos</button>
+        </p>
+        <p class="botoes">
+          <button data-minutos="1">+1 min</button>
+          <button data-minutos="5">+5 min</button>
+          <button data-minutos="35">+35 min</button>
+          <button id="atualizar">Atualizar lista</button>
+        </p>
+        <p id="alarmes-msg"></p>
+        <ol id="alarmes"></ol>
+      </section>
+      <section>
+        <h2>S1.2 · Voz</h2>
+        <ul id="voz-disponibilidade"><li>—</li></ul>
+        <p class="botoes">
+          <button id="voz-microfone">Permitir microfone</button>
+          <button id="voz-baixar">Baixar pacote pt-BR</button>
+        </p>
+        <p class="botoes">
+          <button id="voz-ouvir-padrao">🎤 Falar (motor padrão)</button>
+          <button id="voz-ouvir-dispositivo">🎤 Falar (no aparelho)</button>
+          <button id="voz-parar">Parar</button>
+        </p>
+        <p id="voz-estado">—</p>
+        <p id="voz-parcial"></p>
+        <p id="voz-msg"></p>
+        <p id="voz-resumo"></p>
+        <ol id="voz-historico"></ol>
+      </section>
     </main>
   </body>
 </html>

@@ -186,7 +186,8 @@ Exemplos que o parser precisa entender:
 
 | Item | Decisão | Por quê |
 |---|---|---|
-| Voz no Android | **`SpeechRecognizer` nativo** via plugin Kotlin, preferindo reconhecimento **offline** (`EXTRA_PREFER_OFFLINE`, pacote pt-BR) | Mesma experiência do Samsung Reminder, sem servidor próprio, funciona offline |
+| Voz no Android | **`SpeechRecognizer` nativo** via plugin Kotlin, com o **motor padrão do sistema** (`createSpeechRecognizer`), preferindo reconhecimento **offline** (`EXTRA_PREFER_OFFLINE`, pacote pt-BR) | Mesma experiência do Samsung Reminder, sem servidor próprio, funciona offline. No spike, o motor padrão pareceu mais rápido e errou menos que o `createOnDeviceSpeechRecognizer` |
+| Confiança da voz | Ignorada: o motor devolve 0.00. Quem decide "entendi ou vai para a Caixa de entrada" é o parser | Medido no spike S1.2 |
 | Voz no desktop | Pós-MVP: **whisper.cpp local** (via Rust) | Windows e Linux não têm reconhecimento nativo equivalente; whisper roda local e é privado |
 | Parser | **Regras próprias em TS** + `chrono-node` (módulo pt) para datas | Determinístico, offline, testável; a mesma função serve para texto e voz |
 | IA/LLM no parser | Não no MVP; talvez um modelo local opcional no futuro | Princípio de não enviar dados para servidores |
@@ -288,7 +289,9 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 | Ignorar otimização de bateria | Pedido explicitamente ao usuário, com explicação |
 | `RECEIVE_BOOT_COMPLETED` | Reagendar tudo após reiniciar |
 | `POST_NOTIFICATIONS` | Android 13+ |
-| Notificação em tela cheia | Opcional, para lembretes estilo despertador |
+| Som | **Notificação comum** (canal "Lembretes"): segue o volume de notificações e o modo silencioso. Sem modo despertador no MVP |
+
+**Diagnóstico também mostra o som:** volume de notificações, modo da campainha e Não perturbe, porque um lembrete pode chegar mudo sem nenhuma permissão faltando.
 
 **Tela "Diagnóstico de lembretes":** mostra cada permissão (✅/❌), abre o ajuste correspondente e dá instruções por fabricante (Xiaomi, Samsung etc.).
 
@@ -396,3 +399,5 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-13 | **Não existe item sem área.** Item novo nasce na área padrão configurável (de fábrica: Pessoal), não na do filtro; menção explícita na descrição (`#trabalho`) troca a área; cartão de confirmação permite trocar; inferência por conteúdo fica fora do MVP | Decisão do autor: o padrão é previsível e a captura continua sem atrito |
 | 2026-12-13 | Área padrão sincronizada (igual em todos os aparelhos), na entidade `Configuracao`; o filtro continua por aparelho | Decisão do autor |
 | 2026-12-13 | Áreas só arquivam, nunca apagam; Pessoal e Trabalho com IDs fixos | Evita item órfão e áreas duplicadas na primeira sync |
+| 2026-12-13 | **Lembrete toca como notificação comum**, não como despertador; notificação em tela cheia sai do MVP | Decisão do autor depois do spike S1.1 |
+| 2026-12-13 | **Voz usa o motor padrão do sistema** (`createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`); confiança do motor é ignorada | Spike S1.2: mais rápido e mais preciso que o motor no aparelho; confiança sempre 0.00 |

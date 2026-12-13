@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-agendar"
+description = "Enables the agendar command without any pre-configured scope."
+commands.allow = ["agendar"]
+
+[[permission]]
+identifier = "deny-agendar"
+description = "Denies the agendar command without any pre-configured scope."
+commands.deny = ["agendar"]

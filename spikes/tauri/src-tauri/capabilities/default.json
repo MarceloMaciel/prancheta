@@ -5,6 +5,8 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "ping:default"
+    "ping:default",
+    "alarmes:default",
+    "voz:default"
   ]
 }

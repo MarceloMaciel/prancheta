@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android 12: o usuário concede em Ajustes. Android 13+: USE_EXACT_ALARM é concedida na instalação
+         (aceita para apps de alarme/calendário; o MVP não vai para a loja). -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application>
+        <receiver
+            android:name="dev.prancheta.spike.alarmes.AlarmeReceiver"
+            android:exported="false" />
+
+        <!-- BOOT_COMPLETED e MY_PACKAGE_REPLACED são broadcasts protegidos: só o sistema envia. -->
+        <receiver
+            android:name="dev.prancheta.spike.alarmes.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

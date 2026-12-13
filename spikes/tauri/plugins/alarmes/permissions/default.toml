@@ -1,0 +1,13 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Permissões padrão do plugin de alarmes (spike S1.1)"
+permissions = [
+    "allow-agendar",
+    "allow-cancelar",
+    "allow-listar",
+    "allow-diagnostico",
+    "allow-pedir-notificacoes",
+    "allow-abrir-ajuste-bateria",
+    "allow-abrir-ajuste-alarmes",
+]

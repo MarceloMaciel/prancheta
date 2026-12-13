@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-abrir-ajuste-alarmes"
+description = "Enables the abrir_ajuste_alarmes command without any pre-configured scope."
+commands.allow = ["abrir_ajuste_alarmes"]
+
+[[permission]]
+identifier = "deny-abrir-ajuste-alarmes"
+description = "Denies the abrir_ajuste_alarmes command without any pre-configured scope."
+commands.deny = ["abrir_ajuste_alarmes"]

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-baixar-pacote"
+description = "Enables the baixar_pacote command without any pre-configured scope."
+commands.allow = ["baixar_pacote"]
+
+[[permission]]
+identifier = "deny-baixar-pacote"
+description = "Denies the baixar_pacote command without any pre-configured scope."
+commands.deny = ["baixar_pacote"]

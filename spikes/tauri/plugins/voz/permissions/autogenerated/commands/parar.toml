@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-parar"
+description = "Enables the parar command without any pre-configured scope."
+commands.allow = ["parar"]
+
+[[permission]]
+identifier = "deny-parar"
+description = "Denies the parar command without any pre-configured scope."
+commands.deny = ["parar"]

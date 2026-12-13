@@ -20,6 +20,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-ping = { path = "../plugins/ping" }
+tauri-plugin-alarmes = { path = "../plugins/alarmes" }
+tauri-plugin-voz = { path = "../plugins/voz" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

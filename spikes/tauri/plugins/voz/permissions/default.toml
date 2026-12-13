@@ -1,0 +1,14 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Permissões padrão do plugin de voz (spike S1.2)"
+permissions = [
+    "allow-disponibilidade",
+    "allow-baixar-pacote",
+    "allow-ouvir",
+    "allow-parar",
+    "allow-cancelar",
+    "allow-request-permissions",
+    "allow-register-listener",
+    "allow-remove-listener",
+]

@@ -36,25 +36,28 @@
   - [x] esqueleto de plugin Tauri em Kotlin (`spikes/tauri/plugins/ping`) chamado do frontend com um "ping" *(resposta do Kotlin no aparelho)*
   - Notas: o logcat mostra `E GPUAUX ... Null anb` em vermelho; é ruído do driver de GPU do aparelho, não do app.
   - Riscos: toolchain Android no Windows (NDK, JDK, variáveis de ambiente) costuma comer meio dia.
-- [ ] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`.
+- [~] **S1.1 Alarme exato no Android**: plugin Kotlin com `setAlarmClock()`.
   - Dispara no minuto certo com a tela apagada há 30+ min
   - Dispara depois de reiniciar o celular
-  - Funciona no seu aparelho real (anotar marca e modelo)
+  - Funciona no seu aparelho real (anotar marca e modelo) *(aparelho de teste: Samsung SM-M156B, Android API 36)*
   - Tarefas:
-    - [ ] plugin `alarmes`: `agendar(id, quando, titulo)`, `cancelar(id)`, `listar()`, com `setAlarmClock()` + `BroadcastReceiver` que mostra notificação
-    - [ ] permissões: `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM`, `POST_NOTIFICATIONS`, pedido de ignorar otimização de bateria
-    - [ ] persistir alarmes agendados (SharedPreferences no spike) e reagendar em `RECEIVE_BOOT_COMPLETED`
-    - [ ] teste manual: tela apagada 30+ min, reinício, app fechado pelo multitarefa; anotar resultados aqui
+    - [x] plugin `alarmes`: `agendar(id, quando, titulo)`, `cancelar(id)`, `listar()`, com `setAlarmClock()` + `BroadcastReceiver` que mostra notificação *(código pronto; registra a hora real do disparo para medir o atraso)*
+    - [x] permissões: `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM`, `POST_NOTIFICATIONS`, pedido de ignorar otimização de bateria *(com tela de diagnóstico no spike)*
+    - [x] persistir alarmes agendados (SharedPreferences no spike) e reagendar em `RECEIVE_BOOT_COMPLETED` *(vencidos com o aparelho desligado viram "perdido", sem cascata)*
+    - [~] teste manual: tela apagada 30+ min, reinício, app fechado pelo multitarefa; anotar resultados em `spikes/tauri/RESULTADO-S1.1.md` *(tela apagada 35 min com app fechado: ✅; falta o reinício)*
+  - Decisão: lembrete toca como notificação comum; modo despertador removido (arquitetura §13).
   - Camada: `spikes/tauri/plugins/alarmes` (vira `plugins/android-alarmes` na A4.4)
   - Riscos: fabricantes com otimização agressiva (Xiaomi, Samsung); `USE_EXACT_ALARM` só é aceito para apps de alarme/calendário (ok, sem loja); o boot receiver não roda até o app ser aberto uma vez após a instalação.
-- [ ] **S1.2 Voz no Android**: plugin Kotlin com `SpeechRecognizer`.
+- [~] **S1.2 Voz no Android**: plugin Kotlin com `SpeechRecognizer`.
   - Fala "dentista sexta às duas da tarde" e o texto chega ao frontend
   - Funciona em modo avião (pacote offline pt-BR instalado)
   - Mede a latência da fala até o texto
   - Tarefas:
-    - [ ] plugin `voz`: `ouvir()` com `EXTRA_PREFER_OFFLINE` e `pt-BR`, eventos de parcial/final/erro para o frontend
-    - [ ] permissão `RECORD_AUDIO` + mensagem quando não houver reconhecedor/pacote offline
-    - [ ] medir latência (fim da fala → texto final) em 10 frases; testar em modo avião
+    - [x] plugin `voz`: `ouvir()` com `EXTRA_PREFER_OFFLINE` e `pt-BR`, eventos de parcial/final/erro para o frontend *(dois motores para comparar: padrão e no aparelho)*
+    - [x] permissão `RECORD_AUDIO` + mensagem quando não houver reconhecedor/pacote offline *(Android 13+: lista idiomas instalados e pede download do pt-BR)*
+    - [~] medir latência (fim da fala → texto final) em 10 frases; testar em modo avião *(2 frases por motor, sem atraso perceptível; falta o modo avião. Ver `spikes/tauri/RESULTADO-S1.2.md`)*
+  - Decisão: motor padrão do sistema; confiança do motor ignorada (arquitetura §13).
+  - Notas: no Android o Tauri repassa ao Kotlin os comandos que o Rust não trata; o plugin de voz não tem comandos em Rust, só a lista para as permissões.
   - Camada: `spikes/tauri/plugins/voz`
   - Riscos: `SpeechRecognizer` precisa rodar na main thread; no Android 13+ o reconhecimento on-device (`createOnDeviceSpeechRecognizer`) pode se comportar diferente do padrão; Samsung pode usar outro motor como padrão.
 - [ ] **S1.3 OAuth Google Drive**: desktop (PKCE + loopback) e Android (Authorization API).
