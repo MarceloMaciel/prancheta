@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões da janela principal",
+  "description": "Permissões da janela principal. O SQL do plugin é só leitura: escrita só pelo comando executar_lote (invariante 1).",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "sql:allow-load", "sql:allow-select", "sql:allow-close"]
 }

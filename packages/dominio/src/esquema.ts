@@ -22,3 +22,7 @@ export const TABELAS_SINCRONIZADAS = [
 ] as const;
 
 export type TabelaSincronizada = (typeof TABELAS_SINCRONIZADAS)[number];
+
+/** Tabela das preferências deste aparelho (migração 0002); fora da sync. */
+export const TABELA_PREFERENCIA_LOCAL = "preferencia_local";
+export const PREFERENCIA_APARELHO_ID = "aparelho_id";

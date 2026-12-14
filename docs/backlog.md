@@ -174,14 +174,15 @@
   - Camada: `spikes/tauri`
   - Riscos: em Teste o refresh token expira em 7 dias por regra do Google; se "Em produção" exigir verificação para `drive.file`, a Y3.3 precisa de um plano B.
 
-- [ ] **O2.0** Camada de operações local: toda escrita grava a linha e a operação com HLC numa transação (invariante 1). *(Veio da F1.3. Não é história de usuário: é a base de todas as histórias desta sprint. A Y3.1 fica com o log em arquivo e os testes de propriedade do merge.)*
-  - [ ] `tauri-plugin-sql` no `apps/app` com a migração `0001_esquema_v1.sql` registrada; conferir no desktop
-  - [ ] comando Rust `executar_lote([{sql, args}])` numa transação do sqlx sobre o pool do plugin (portar do spike S1.4)
-  - [ ] `aparelhoId` gerado no primeiro uso e guardado como preferência do aparelho; último HLC persistido, para o relógio nunca voltar depois de reiniciar
-  - [ ] `packages/sync`: montar o lote de uma alteração (`UPDATE` condicional por campo com `json_extract(hlc, …)` + `INSERT` em `operacao`), testado com o SQLite do Node
-  - [ ] fachada `escrever(entidade, id, mudancas)` no app; leituras num módulo separado; check no `pnpm verificar` que falha com `INSERT`/`UPDATE` fora da camada
-  - [ ] `tauri android init` no `apps/app`; app abre no aparelho e grava/lê uma tarefa de teste
+- [x] **O2.0** Camada de operações local: toda escrita grava a linha e a operação com HLC numa transação (invariante 1). *(Veio da F1.3. Não é história de usuário: é a base de todas as histórias desta sprint. A Y3.1 fica com o log em arquivo e os testes de propriedade do merge.)*
+  - [x] `tauri-plugin-sql` no `apps/app` com a migração `0001_esquema_v1.sql` registrada; conferir no desktop
+  - [x] comando Rust `executar_lote([{sql, args}])` numa transação do sqlx sobre o pool do plugin (portar do spike S1.4)
+  - [x] `aparelhoId` gerado no primeiro uso e guardado como preferência do aparelho; último HLC persistido, para o relógio nunca voltar depois de reiniciar
+  - [x] `packages/sync`: montar o lote de uma alteração (`UPDATE` condicional por campo com `json_extract(hlc, …)` + `INSERT` em `operacao`), testado com o SQLite do Node
+  - [x] fachada `escrever(entidade, id, mudancas)` no app; leituras num módulo separado; check no `pnpm verificar` que falha com `INSERT`/`UPDATE` fora da camada
+  - [x] `tauri android init` no `apps/app`; app abre no aparelho e grava/lê uma tarefa de teste
   - Camada: `packages/sync`, `packages/dominio`, `apps/app/src-tauri`
+  - Verificado em 2026-12-13 no Windows e no Android (Samsung SM-M156B): grava, lê, apaga e mantém aparelho, HLC e dados depois de reiniciar.
   - Riscos: é a fundação das outras histórias; se atrasar, a sprint atrasa junto. Dependências novas no Rust: `tauri-plugin-sql` e `sqlx` (já avaliadas no spike).
 
 ### Design (em paralelo, dias 1–5)

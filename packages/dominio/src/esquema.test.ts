@@ -7,6 +7,8 @@ import {
   AREA_TRABALHO_ID,
   CONFIGURACAO_ID,
   ESPACO_PADRAO_ID,
+  PREFERENCIA_APARELHO_ID,
+  TABELA_PREFERENCIA_LOCAL,
   TABELAS_SINCRONIZADAS,
 } from "./esquema";
 import { ehUuidV7 } from "./uuid";
@@ -140,5 +142,19 @@ describe("esquema v1", () => {
     expect(ler().titulo).toBe("Louça");
     expect(aplicar.run("Nova", "001765584000300:00000:b", id).changes).toBe(1);
     expect(ler().titulo).toBe("Nova");
+  });
+});
+
+describe("migração 0002 (preferências do aparelho)", () => {
+  const SQL_V2 = readFileSync(new URL("../sql/0002_preferencia_local.sql", import.meta.url), "utf8");
+
+  it("aplica sobre a v1 e cria uma tabela local, fora da sync", () => {
+    db.exec(SQL_V2);
+    expect(TABELAS_SINCRONIZADAS as readonly string[]).not.toContain(TABELA_PREFERENCIA_LOCAL);
+    expect(colunas(TABELA_PREFERENCIA_LOCAL).map((c) => c.name)).toEqual(["chave", "valor"]);
+    inserir(TABELA_PREFERENCIA_LOCAL, { chave: PREFERENCIA_APARELHO_ID, valor: "aparelho" });
+    expect(() =>
+      inserir(TABELA_PREFERENCIA_LOCAL, { chave: PREFERENCIA_APARELHO_ID, valor: "outro" }),
+    ).toThrow(/UNIQUE/);
   });
 });

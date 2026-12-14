@@ -33,6 +33,9 @@ jobs:
       - name: Lint e formatação (Biome)
         run: pnpm exec biome ci
 
+      - name: Escrita só pela camada de operações (invariante 1)
+        run: pnpm verificar:escrita
+
       - name: Typecheck
         run: pnpm typecheck
 
