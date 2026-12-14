@@ -121,6 +121,34 @@
         "$type": "color",
         "$value": "#B8C2D3"
       }
+    },
+    "papel": {
+      "papel": {
+        "$type": "color",
+        "$value": "#FFFEFA"
+      },
+      "tinta": {
+        "$type": "color",
+        "$value": "#363C4B"
+      },
+      "caneta-azul": {
+        "$type": "color",
+        "$value": "#3A5FC4"
+      }
+    },
+    "mare": {
+      "espuma": {
+        "$type": "color",
+        "$value": "#F8F9FA"
+      },
+      "fundo-do-mar": {
+        "$type": "color",
+        "$value": "#2F4447"
+      },
+      "agua": {
+        "$type": "color",
+        "$value": "#487677"
+      }
     }
   },
   "fonte": {

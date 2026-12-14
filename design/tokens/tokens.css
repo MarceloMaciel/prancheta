@@ -33,6 +33,12 @@
   --paleta-eletrico-area-oliva-noite: #D4DB6A;
   --paleta-eletrico-area-ardosia: #4A5263;
   --paleta-eletrico-area-ardosia-noite: #B8C2D3;
+  --paleta-papel-papel: #FFFEFA;
+  --paleta-papel-tinta: #363C4B;
+  --paleta-papel-caneta-azul: #3A5FC4;
+  --paleta-mare-espuma: #F8F9FA;
+  --paleta-mare-fundo-do-mar: #2F4447;
+  --paleta-mare-agua: #487677;
   --fonte-familia: "Atkinson Hyperlegible", system-ui, sans-serif;
   --fonte-tamanho-legenda: 12px;
   --fonte-tamanho-secundario: 14px;
@@ -87,6 +93,15 @@
   --cor-area-4: var(--paleta-eletrico-area-petroleo);
   --cor-area-5: var(--paleta-eletrico-area-oliva);
   --cor-area-6: var(--paleta-eletrico-area-ardosia);
+  --cor-previa-eletrico-fundo: var(--paleta-eletrico-branco-frio);
+  --cor-previa-eletrico-texto: var(--paleta-eletrico-carvao);
+  --cor-previa-eletrico-acento: var(--paleta-eletrico-azul-oceano);
+  --cor-previa-papel-fundo: var(--paleta-papel-papel);
+  --cor-previa-papel-texto: var(--paleta-papel-tinta);
+  --cor-previa-papel-acento: var(--paleta-papel-caneta-azul);
+  --cor-previa-mare-fundo: var(--paleta-mare-espuma);
+  --cor-previa-mare-texto: var(--paleta-mare-fundo-do-mar);
+  --cor-previa-mare-acento: var(--paleta-mare-agua);
 }
 
 [data-tema="eletrico"][data-modo="escuro"] {
@@ -115,4 +130,13 @@
   --cor-area-4: var(--paleta-eletrico-area-petroleo-noite);
   --cor-area-5: var(--paleta-eletrico-area-oliva-noite);
   --cor-area-6: var(--paleta-eletrico-area-ardosia-noite);
+  --cor-previa-eletrico-fundo: var(--paleta-eletrico-branco-frio);
+  --cor-previa-eletrico-texto: var(--paleta-eletrico-carvao);
+  --cor-previa-eletrico-acento: var(--paleta-eletrico-azul-oceano);
+  --cor-previa-papel-fundo: var(--paleta-papel-papel);
+  --cor-previa-papel-texto: var(--paleta-papel-tinta);
+  --cor-previa-papel-acento: var(--paleta-papel-caneta-azul);
+  --cor-previa-mare-fundo: var(--paleta-mare-espuma);
+  --cor-previa-mare-texto: var(--paleta-mare-fundo-do-mar);
+  --cor-previa-mare-acento: var(--paleta-mare-agua);
 }

@@ -103,6 +103,50 @@
         "$type": "color",
         "$value": "{paleta.eletrico.area-ardosia-noite}"
       }
+    },
+    "previa": {
+      "eletrico": {
+        "fundo": {
+          "$type": "color",
+          "$value": "{paleta.eletrico.branco-frio}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{paleta.eletrico.carvao}"
+        },
+        "acento": {
+          "$type": "color",
+          "$value": "{paleta.eletrico.azul-oceano}"
+        }
+      },
+      "papel": {
+        "fundo": {
+          "$type": "color",
+          "$value": "{paleta.papel.papel}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{paleta.papel.tinta}"
+        },
+        "acento": {
+          "$type": "color",
+          "$value": "{paleta.papel.caneta-azul}"
+        }
+      },
+      "mare": {
+        "fundo": {
+          "$type": "color",
+          "$value": "{paleta.mare.espuma}"
+        },
+        "texto": {
+          "$type": "color",
+          "$value": "{paleta.mare.fundo-do-mar}"
+        },
+        "acento": {
+          "$type": "color",
+          "$value": "{paleta.mare.agua}"
+        }
+      }
     }
   }
 }

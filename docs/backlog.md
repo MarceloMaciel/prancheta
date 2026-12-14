@@ -190,19 +190,19 @@
 - [ ] **D2.1** Arquitetura de informação em `docs/telas.md`. *(Veio da D1.1.)*
   - [ ] lista de telas do MVP; navegação no celular (abas) e no desktop (barra lateral)
   - [ ] onde fica o filtro de área em cada tela e como ele mostra que está ativo
-  - [ ] onde ficam Ajustes (tema, áreas, área padrão)
+  - [x] onde ficam Ajustes (tema, áreas, área padrão) *(celular: botão no topo do Hoje; desktop: rodapé da barra lateral; 2026-12-13)*
 - [ ] **D2.2** Tokens de Papel e caneta e Maré, claro e escuro, no Penpot e em `design/tokens`. *(Veio da D1.2.)*
   - [ ] mesma lista de tokens semânticos do Elétrico, incluindo `cor.area.1`…`6`
   - [ ] AA e nada de vermelho para atraso nos 4 novos pares tema/modo
   - [ ] exportar JSON + blocos `[data-tema][data-modo]` em `tokens.css`
   - Riscos: se apertar, o modo escuro de um tema fica para a sprint 3 e a T2.11 entra com o que houver.
-- [ ] **D2.3** Telas da sprint 2, celular e desktop, só com tokens semânticos. *(Veio da D1.3, sem Hoje e Captura.)*
-  - [ ] lista de tarefas (Hoje / Esta semana / Algum dia), Caixa de entrada, Detalhe da tarefa
-  - [ ] componente filtro de área, marcador de área e seletor de área
-  - [ ] editor de recorrência (3 tipos) e progresso da frequência (3/5)
-  - [ ] sugestão gentil de adiamento
-  - [ ] Ajustes: tema e modo; áreas (criar, renomear, cor, apelidos, arquivar) e área padrão
-  - [ ] conferir cada tela nos temas que já existirem
+- [x] **D2.3** Telas da sprint 2, celular e desktop, só com tokens semânticos. *(Veio da D1.3, sem Hoje e Captura. Concluída em 2026-12-13.)*
+  - [x] lista de tarefas (Hoje / Esta semana / Algum dia), Caixa de entrada, Detalhe da tarefa *(lista: padrão, vazio, filtrada, Algum dia aberto no celular; padrão no desktop. Filtrada e vazio do desktop vão direto para o código)*
+  - [x] componente filtro de área, marcador de área e seletor de área
+  - [x] editor de recorrência (3 tipos) e progresso da frequência (3/5) *(componente Folha · Repetir; 3/5 no item da lista e no detalhe)*
+  - [x] sugestão gentil de adiamento
+  - [x] Ajustes: tema e modo; áreas (criar, renomear, cor, apelidos, arquivar) e área padrão *(com prévia de cores dos temas)*
+  - [x] conferir cada tela nos temas que já existirem *(Elétrico claro e escuro, o único tema com tokens até agora; Papel e caneta e Maré entram na conferência quando a D2.2 chegar)*
 - [ ] **D2.4** Telas da sprint 3 (design uma sprint à frente): onboarding de senha e chave de recuperação, indicador de sync, aviso de conflito com histórico. Hoje e Captura ficam para o design da sprint 4 (código na 5).
 
 ### Histórias
