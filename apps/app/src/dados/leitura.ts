@@ -1,6 +1,16 @@
 // Leituras do banco. Só SELECT: escrita fica em `escrita.ts` (invariante 1).
 
-import { PREFERENCIA_APARELHO_ID, TABELA_PREFERENCIA_LOCAL } from "@prancheta/dominio";
+import {
+  type Area,
+  areaDaLinha,
+  CONFIGURACAO_ID,
+  type LinhaArea,
+  type LinhaTarefa,
+  PREFERENCIA_APARELHO_ID,
+  TABELA_PREFERENCIA_LOCAL,
+  type Tarefa,
+  tarefaDaLinha,
+} from "@prancheta/dominio";
 import type { HlcTexto } from "@prancheta/sync";
 import { abrirBanco } from "./banco";
 
@@ -23,16 +33,49 @@ export async function lerUltimoHlc(): Promise<HlcTexto | undefined> {
   return linha?.hlc ?? undefined;
 }
 
-export interface TarefaResumo {
-  id: string;
-  titulo: string;
-  area_id: string;
-  ordem: string;
+/** Área onde nascem os itens novos (§3.5), igual em todos os aparelhos. */
+export async function lerAreaPadrao(): Promise<string> {
+  const db = await abrirBanco();
+  const [linha] = await db.select<{ area_padrao_id: string }[]>(
+    "SELECT area_padrao_id FROM configuracao WHERE id = ?1",
+    [CONFIGURACAO_ID],
+  );
+  if (!linha) throw new Error("configuração não encontrada");
+  return linha.area_padrao_id;
 }
 
-export async function listarTarefas(): Promise<TarefaResumo[]> {
+/** Todas as áreas, arquivadas incluídas, na ordem. */
+export async function listarAreas(): Promise<Area[]> {
   const db = await abrirBanco();
-  return db.select<TarefaResumo[]>(
-    "SELECT id, titulo, area_id, ordem FROM tarefa WHERE apagado_em IS NULL ORDER BY ordem",
+  const linhas = await db.select<LinhaArea[]>(
+    "SELECT id, nome, cor, icone, apelidos, ordem, arquivada_em FROM area ORDER BY ordem, id",
   );
+  return linhas.map(areaDaLinha);
+}
+
+const COLUNAS_TAREFA =
+  "id, espaco_id, area_id, titulo, notas, quando, prazo, horario_agendado, recorrencia, lembretes, " +
+  "tags, concluida_em, adiamentos, ordem, apagado_em";
+
+/** A tarefa, mesmo apagada; `undefined` se não existe. */
+export async function lerTarefa(id: string): Promise<Tarefa | undefined> {
+  const db = await abrirBanco();
+  const [linha] = await db.select<LinhaTarefa[]>(`SELECT ${COLUNAS_TAREFA} FROM tarefa WHERE id = ?1`, [id]);
+  return linha && tarefaDaLinha(linha);
+}
+
+/** Tarefas não apagadas, na ordem da lista (empate pelo ID, que é UUIDv7). */
+export async function listarTarefas(): Promise<Tarefa[]> {
+  const db = await abrirBanco();
+  const linhas = await db.select<LinhaTarefa[]>(
+    `SELECT ${COLUNAS_TAREFA} FROM tarefa WHERE apagado_em IS NULL ORDER BY ordem, id`,
+  );
+  return linhas.map(tarefaDaLinha);
+}
+
+/** Maior chave de ordem entre as tarefas (apagadas incluídas), para pôr uma nova no fim. */
+export async function ultimaOrdemDeTarefa(): Promise<string | null> {
+  const db = await abrirBanco();
+  const [linha] = await db.select<{ ordem: string | null }[]>("SELECT max(ordem) AS ordem FROM tarefa");
+  return linha?.ordem ?? null;
 }

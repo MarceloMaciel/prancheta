@@ -1,14 +1,15 @@
 // Tela provisória da O2.0: confere que o app grava e lê pelo banco no desktop e no celular.
 // Sai quando as telas de tarefas (T2.x) chegarem.
 
-import { AREA_PESSOAL_ID, chaveEntre, ESPACO_PADRAO_ID } from "@prancheta/dominio";
+import type { Tarefa } from "@prancheta/dominio";
 import { useCallback, useEffect, useState } from "react";
-import { apagar, criar, type InfoAparelho, infoDoAparelho } from "./dados/escrita";
-import { listarTarefas, type TarefaResumo } from "./dados/leitura";
+import { type InfoAparelho, infoDoAparelho } from "./dados/escrita";
+import { listarTarefas } from "./dados/leitura";
+import { apagarTarefa, concluirTarefa, criarTarefa, desfazerConclusao } from "./dados/tarefas";
 
 export function App() {
   const [info, setInfo] = useState<InfoAparelho>();
-  const [tarefas, setTarefas] = useState<TarefaResumo[]>([]);
+  const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [erro, setErro] = useState("");
 
   const recarregar = useCallback(async () => {
@@ -35,14 +36,7 @@ export function App() {
     await recarregar();
   };
 
-  const gravarTeste = acao(() =>
-    criar("tarefa", {
-      espaco_id: ESPACO_PADRAO_ID,
-      area_id: AREA_PESSOAL_ID,
-      titulo: `Tarefa de teste ${tarefas.length + 1}`,
-      ordem: chaveEntre(tarefas.at(-1)?.ordem ?? null, null),
-    }),
-  );
+  const gravarTeste = acao(() => criarTarefa(`Tarefa de teste ${tarefas.length + 1}`));
 
   return (
     <main className="app">
@@ -61,8 +55,14 @@ export function App() {
       <ul>
         {tarefas.map((t) => (
           <li key={t.id}>
-            {t.titulo}{" "}
-            <button type="button" onClick={acao(() => apagar("tarefa", t.id))}>
+            {t.concluidaEm === null ? t.titulo : <s>{t.titulo}</s>}{" "}
+            <button
+              type="button"
+              onClick={acao(() => (t.concluidaEm === null ? concluirTarefa(t.id) : desfazerConclusao(t.id)))}
+            >
+              {t.concluidaEm === null ? "Concluir" : "Desfazer"}
+            </button>{" "}
+            <button type="button" onClick={acao(() => apagarTarefa(t.id))}>
               Apagar
             </button>
           </li>

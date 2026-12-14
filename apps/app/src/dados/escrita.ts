@@ -84,11 +84,6 @@ export async function escrever(entidade: string, id: string, mudancas: Mudancas)
   }
 }
 
-/** Apagar é lógico (invariante 2). */
-export function apagar(entidade: string, id: string): Promise<void> {
-  return escrever(entidade, id, { apagado_em: Date.now() });
-}
-
 export interface InfoAparelho {
   aparelhoId: string;
   ultimoHlc: HlcTexto | undefined;

@@ -213,10 +213,10 @@
   - Camada: `.github/workflows`
   - Riscos: build Android no CI é lento e chato de configurar.
 
-- [ ] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
+- [~] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
   - Concluir tem desfazer. Apagar é lógico.
-  - [ ] `packages/dominio`: tipo `Tarefa` e validações (título não vazio, área obrigatória, `ordem` por índice fracionário)
-  - [ ] operações: criar (na área padrão), editar campo, concluir, desfazer conclusão, apagar (`apagadoEm`)
+  - [x] `packages/dominio`: tipo `Tarefa` e validações (título não vazio, área obrigatória, `ordem` por índice fracionário)
+  - [x] operações: criar (na área padrão), editar campo, concluir, desfazer conclusão, apagar (`apagadoEm`) *(`apps/app/src/dados/tarefas.ts`; ligadas na tela provisória, falta conferir no aparelho)*
   - [ ] interface: lista, criar com uma linha de texto, detalhe/edição, concluir com aviso "Desfazer" por alguns segundos
   - Camada: `packages/dominio`, `apps/app`
 - [ ] **T2.2** Como usuário, quero uma **Caixa de entrada**, para jogar coisas lá sem decidir nada.
@@ -268,7 +268,7 @@
   - [ ] script no `pnpm verificar` que falha com `#hex`, `rgb(`/`hsl(` ou cor nomeada fora de `design/tokens`
   - Camada: `apps/app`, `design/tokens`
   - Riscos: depende da D2.2 para Papel e caneta e Maré; sem eles, a T2.11 fecha com o Elétrico e os outros entram quando os tokens chegarem.
-- [ ] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
+- [~] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
   - O app já nasce com Pessoal e Trabalho; criar, renomear, escolher cor (da lista `cor.area.*`), definir apelidos e arquivar. Área não se apaga.
   - Toda tarefa tem exatamente uma área; não existe tarefa sem área. Trocar de área é editar um campo. Área não é tag.
   - Configuração **área padrão para itens novos**, de fábrica **Pessoal**, igual em todos os aparelhos (sincronizada). A área padrão não pode ser arquivada sem escolher outra.
@@ -278,9 +278,9 @@
   - Teste: filtro em Trabalho não impede lembrete de tarefa Pessoal (vale de verdade a partir da A4.4).
   - Arquivar uma área esconde seus itens de todos os filtros sem apagar nada; desarquivar traz de volta.
   - Teste: dois aparelhos novos que sincronizam ficam com uma Pessoal e uma Trabalho, não duas de cada.
-  - [ ] `packages/dominio`: regras de área (padrão não arquiva, sempre uma ativa, cor só de `cor.area.*`, apelidos únicos entre áreas ativas)
-  - [ ] operações: criar, renomear, trocar cor, apelidos, arquivar, desarquivar; trocar a área padrão em `configuracao`
-  - [ ] item com área desconhecida aparece na área padrão, sem mudar o dado gravado (teste de domínio)
+  - [x] `packages/dominio`: regras de área (padrão não arquiva, sempre uma ativa, cor só de `cor.area.*`, apelidos únicos entre áreas ativas) *(nome e apelidos juntos: nenhum termo repete o de outra área ativa, comparando sem `#`, acento e caixa, porque o parser reconhece os dois)*
+  - [x] operações: criar, renomear, trocar cor, apelidos, arquivar, desarquivar; trocar a área padrão em `configuracao` *(`apps/app/src/dados/areas.ts`; sem tela ainda)*
+  - [x] item com área desconhecida aparece na área padrão, sem mudar o dado gravado (teste de domínio)
   - [ ] estado do filtro (Tudo ou uma área) como preferência local, global entre telas
   - [ ] componente filtro no topo, marcador de área (nome ou ícone, não só cor) nos itens, seletor de área no detalhe e na criação
   - [ ] aviso "Salvo em <área>" com atalho, quando o filtro esconde o item recém-salvo

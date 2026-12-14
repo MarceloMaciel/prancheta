@@ -1,0 +1,165 @@
+// Tarefa (arquitetura §3.2): tipo, leitura da linha do banco e regras das escritas da T2.1.
+//
+// Funções puras: recebem o estado atual e devolvem os campos a gravar (nomes de coluna), ou
+// `null` quando não há nada a mudar. Quem grava é a camada de operações (invariante 1).
+
+import { ErroDominio } from "./erros";
+import { ESPACO_PADRAO_ID } from "./esquema";
+import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
+import { ehUuidV7, type Uuid } from "./uuid";
+
+export const QUANDO = ["hoje", "semana", "algum_dia"] as const;
+export type Quando = (typeof QUANDO)[number];
+
+export interface Tarefa {
+  id: Uuid;
+  espacoId: Uuid;
+  areaId: Uuid;
+  titulo: string;
+  notas: string | null;
+  quando: Quando | null;
+  prazo: string | null;
+  horarioAgendado: string | null;
+  recorrencia: unknown;
+  lembretes: unknown[];
+  tags: string[];
+  /** ms Unix */
+  concluidaEm: number | null;
+  adiamentos: number;
+  ordem: ChaveOrdem;
+  /** ms Unix */
+  apagadoEm: number | null;
+}
+
+/** Linha da tabela `tarefa` como o SQLite devolve (listas e recorrência em texto JSON). */
+export interface LinhaTarefa {
+  id: string;
+  espaco_id: string;
+  area_id: string;
+  titulo: string;
+  notas: string | null;
+  quando: string | null;
+  prazo: string | null;
+  horario_agendado: string | null;
+  recorrencia: string | null;
+  lembretes: string;
+  tags: string;
+  concluida_em: number | null;
+  adiamentos: number;
+  ordem: string;
+  apagado_em: number | null;
+}
+
+/** Campos a gravar numa escrita de tarefa, com os nomes das colunas. */
+export type CamposTarefa = Partial<
+  Record<keyof Omit<LinhaTarefa, "id">, string | number | null | readonly unknown[]>
+>;
+
+export function tarefaDaLinha(linha: LinhaTarefa): Tarefa {
+  return {
+    id: linha.id,
+    espacoId: linha.espaco_id,
+    areaId: linha.area_id,
+    titulo: linha.titulo,
+    notas: linha.notas,
+    quando: (QUANDO as readonly string[]).includes(linha.quando ?? "") ? (linha.quando as Quando) : null,
+    prazo: linha.prazo,
+    horarioAgendado: linha.horario_agendado,
+    recorrencia: linha.recorrencia === null ? null : JSON.parse(linha.recorrencia),
+    lembretes: JSON.parse(linha.lembretes),
+    tags: JSON.parse(linha.tags),
+    concluidaEm: linha.concluida_em,
+    adiamentos: linha.adiamentos,
+    ordem: linha.ordem,
+    apagadoEm: linha.apagado_em,
+  };
+}
+
+/** Título sem espaços nas pontas; vazio é recusado. */
+export function validarTitulo(titulo: string): string {
+  const limpo = titulo.trim();
+  if (limpo === "") throw new ErroDominio("A tarefa precisa de um título.");
+  return limpo;
+}
+
+/** Notas em branco viram ausência de notas. */
+function normalizarNotas(notas: string | null): string | null {
+  return notas === null || notas.trim() === "" ? null : notas;
+}
+
+function validarArea(areaId: string): Uuid {
+  if (!ehUuidV7(areaId)) throw new ErroDominio("Escolha uma área para a tarefa.");
+  return areaId;
+}
+
+function validarOrdem(ordem: string): ChaveOrdem {
+  if (!ehChaveOrdemValida(ordem)) throw new TypeError(`chave de ordem inválida: ${ordem}`);
+  return ordem;
+}
+
+export interface DadosNovaTarefa {
+  titulo: string;
+  /** Na interface, vem da área padrão (`configuracao.area_padrao_id`) se o usuário não trocar. */
+  areaId: Uuid;
+  ordem: ChaveOrdem;
+  notas?: string | null;
+}
+
+/** Campos da criação. Tudo que não vem aqui fica no padrão do banco (sem quando, sem prazo…). */
+export function novaTarefa(dados: DadosNovaTarefa): CamposTarefa {
+  const campos: CamposTarefa = {
+    espaco_id: ESPACO_PADRAO_ID,
+    area_id: validarArea(dados.areaId),
+    titulo: validarTitulo(dados.titulo),
+    ordem: validarOrdem(dados.ordem),
+  };
+  const notas = normalizarNotas(dados.notas ?? null);
+  if (notas !== null) campos.notas = notas;
+  return campos;
+}
+
+export interface EdicaoTarefa {
+  titulo?: string;
+  notas?: string | null;
+  areaId?: Uuid;
+}
+
+function exigirNaoApagada(tarefa: Tarefa): void {
+  if (tarefa.apagadoEm !== null) throw new ErroDominio("Essa tarefa foi apagada.");
+}
+
+/** Só os campos que mudam de fato; `null` se nada muda. */
+export function edicao(tarefa: Tarefa, mudancas: EdicaoTarefa): CamposTarefa | null {
+  exigirNaoApagada(tarefa);
+  const campos: CamposTarefa = {};
+  if (mudancas.titulo !== undefined) {
+    const titulo = validarTitulo(mudancas.titulo);
+    if (titulo !== tarefa.titulo) campos.titulo = titulo;
+  }
+  if (mudancas.notas !== undefined) {
+    const notas = normalizarNotas(mudancas.notas);
+    if (notas !== tarefa.notas) campos.notas = notas;
+  }
+  if (mudancas.areaId !== undefined) {
+    const areaId = validarArea(mudancas.areaId);
+    if (areaId !== tarefa.areaId) campos.area_id = areaId;
+  }
+  return Object.keys(campos).length > 0 ? campos : null;
+}
+
+/** Concluir marca a hora; concluir de novo não muda nada. */
+export function conclusao(tarefa: Tarefa, agora: number): CamposTarefa | null {
+  exigirNaoApagada(tarefa);
+  return tarefa.concluidaEm === null ? { concluida_em: agora } : null;
+}
+
+/** Desfazer a conclusão (o "Desfazer" do aviso). */
+export function desfazerConclusao(tarefa: Tarefa): CamposTarefa | null {
+  exigirNaoApagada(tarefa);
+  return tarefa.concluidaEm === null ? null : { concluida_em: null };
+}
+
+/** Apagar é lógico (invariante 2); apagar de novo não muda nada. */
+export function apagamento(tarefa: Tarefa, agora: number): CamposTarefa | null {
+  return tarefa.apagadoEm === null ? { apagado_em: agora } : null;
+}

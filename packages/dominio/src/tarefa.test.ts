@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { ErroDominio } from "./erros";
+import { AREA_PESSOAL_ID, AREA_TRABALHO_ID, ESPACO_PADRAO_ID } from "./esquema";
+import { chaveEntre } from "./ordem";
+import {
+  apagamento,
+  conclusao,
+  desfazerConclusao,
+  edicao,
+  type LinhaTarefa,
+  novaTarefa,
+  type Tarefa,
+  tarefaDaLinha,
+} from "./tarefa";
+
+const AGORA = 1_765_584_000_000;
+
+const linha: LinhaTarefa = {
+  id: "0193a1b2-0000-7000-8000-0000000000aa",
+  espaco_id: ESPACO_PADRAO_ID,
+  area_id: AREA_PESSOAL_ID,
+  titulo: "Lavar a louça",
+  notas: null,
+  quando: "hoje",
+  prazo: null,
+  horario_agendado: null,
+  recorrencia: null,
+  lembretes: "[]",
+  tags: '["casa"]',
+  concluida_em: null,
+  adiamentos: 0,
+  ordem: "a0",
+  apagado_em: null,
+};
+
+const tarefa = (mudar: Partial<Tarefa> = {}): Tarefa => ({ ...tarefaDaLinha(linha), ...mudar });
+
+describe("tarefaDaLinha", () => {
+  it("converte colunas e JSON", () => {
+    expect(tarefaDaLinha({ ...linha, recorrencia: '{"tipo":"frequencia"}' })).toMatchObject({
+      areaId: AREA_PESSOAL_ID,
+      quando: "hoje",
+      tags: ["casa"],
+      lembretes: [],
+      recorrencia: { tipo: "frequencia" },
+      concluidaEm: null,
+    });
+  });
+
+  it("quando desconhecido vira nulo", () => {
+    expect(tarefaDaLinha({ ...linha, quando: "ontem" }).quando).toBeNull();
+  });
+});
+
+describe("novaTarefa", () => {
+  it("nasce no espaço padrão, com título limpo, área e ordem", () => {
+    expect(
+      novaTarefa({ titulo: "  Comprar pão ", areaId: AREA_TRABALHO_ID, ordem: chaveEntre(null, null) }),
+    ).toEqual({
+      espaco_id: ESPACO_PADRAO_ID,
+      area_id: AREA_TRABALHO_ID,
+      titulo: "Comprar pão",
+      ordem: "a0",
+    });
+  });
+
+  it("grava notas só se tiverem conteúdo", () => {
+    expect(novaTarefa({ titulo: "x", areaId: AREA_PESSOAL_ID, ordem: "a0", notas: "  " })).not.toHaveProperty(
+      "notas",
+    );
+    expect(novaTarefa({ titulo: "x", areaId: AREA_PESSOAL_ID, ordem: "a0", notas: "detalhe" })).toMatchObject(
+      {
+        notas: "detalhe",
+      },
+    );
+  });
+
+  it("recusa título vazio, sem área ou ordem inválida", () => {
+    expect(() => novaTarefa({ titulo: "   ", areaId: AREA_PESSOAL_ID, ordem: "a0" })).toThrow(ErroDominio);
+    expect(() => novaTarefa({ titulo: "x", areaId: "", ordem: "a0" })).toThrow(ErroDominio);
+    expect(() => novaTarefa({ titulo: "x", areaId: AREA_PESSOAL_ID, ordem: "a00" })).toThrow(/ordem/);
+  });
+
+  it("a mensagem de erro não repete o que o usuário escreveu", () => {
+    expect(() => novaTarefa({ titulo: "segredo", areaId: "segredo", ordem: "a0" })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining("segredo") }),
+    );
+  });
+});
+
+describe("edicao", () => {
+  it("devolve só o que muda, com nomes de coluna", () => {
+    expect(edicao(tarefa(), { titulo: "Louça ", notas: "com detergente", areaId: AREA_TRABALHO_ID })).toEqual(
+      {
+        titulo: "Louça",
+        notas: "com detergente",
+        area_id: AREA_TRABALHO_ID,
+      },
+    );
+  });
+
+  it("nada muda: null (não grava operação à toa)", () => {
+    expect(edicao(tarefa(), { titulo: " Lavar a louça ", notas: "", areaId: AREA_PESSOAL_ID })).toBeNull();
+    expect(edicao(tarefa(), {})).toBeNull();
+  });
+
+  it("apagar as notas grava nulo", () => {
+    expect(edicao(tarefa({ notas: "algo" }), { notas: "  " })).toEqual({ notas: null });
+  });
+
+  it("recusa título vazio e tarefa apagada", () => {
+    expect(() => edicao(tarefa(), { titulo: "" })).toThrow(ErroDominio);
+    expect(() => edicao(tarefa({ apagadoEm: AGORA }), { titulo: "x" })).toThrow(ErroDominio);
+  });
+});
+
+describe("concluir, desfazer e apagar", () => {
+  it("concluir marca a hora e desfazer limpa", () => {
+    expect(conclusao(tarefa(), AGORA)).toEqual({ concluida_em: AGORA });
+    expect(desfazerConclusao(tarefa({ concluidaEm: AGORA }))).toEqual({ concluida_em: null });
+  });
+
+  it("repetir não muda nada", () => {
+    expect(conclusao(tarefa({ concluidaEm: AGORA }), AGORA + 1)).toBeNull();
+    expect(desfazerConclusao(tarefa())).toBeNull();
+    expect(apagamento(tarefa({ apagadoEm: AGORA }), AGORA + 1)).toBeNull();
+  });
+
+  it("apagar é lógico, inclusive de tarefa concluída", () => {
+    expect(apagamento(tarefa({ concluidaEm: AGORA }), AGORA + 1)).toEqual({ apagado_em: AGORA + 1 });
+  });
+
+  it("não conclui nem desfaz tarefa apagada", () => {
+    expect(() => conclusao(tarefa({ apagadoEm: AGORA }), AGORA)).toThrow(ErroDominio);
+    expect(() => desfazerConclusao(tarefa({ apagadoEm: AGORA, concluidaEm: AGORA }))).toThrow(ErroDominio);
+  });
+});
