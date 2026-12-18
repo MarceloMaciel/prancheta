@@ -238,16 +238,16 @@
   - [x] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local *(`proximaDataFixa`; dia 31 em mês curto cai no último dia)*
   - [x] decidir: subconjunto próprio vs. biblioteca `rrule` (registrar no §13). Recomendação: subconjunto próprio, reaproveitado na A4.2, sem dependência nova *(subconjunto próprio, 2026-12-17)*
   - [x] o formato JSON já reserva **término** (número de vezes ou data) e **vários horários no dia** (lista ou intervalo em horas), sem implementar: chegam na A4.8 (arquitetura §3.3) *(o término já vale para as datas; os horários só são validados)*
-  - [ ] interface: editor Repetir no detalhe (dia 5, junto da T2.6–T2.9)
+  - [x] interface: editor Repetir no detalhe (dia 5, junto da T2.6–T2.9) *(`componentes/EditorRepeticao.tsx`: 3 tipos + "Não repete", prévia em palavras (`descreverRecorrencia`), validação do domínio; término e horários existentes são mantidos até a A4.8. Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - Camada: `packages/dominio/src/recorrencia`
   - Riscos: fuso, horário de verão e dia 31 em mês curto; testes com datas fixas.
 - [~] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).
   - [x] próxima ocorrência = data da conclusão + intervalo (dias, semanas, meses); desfazer a conclusão desfaz a próxima *(cada conclusão é uma `Ocorrencia` com UUIDv7; a próxima sai da leitura, `ultimaVez` + `proximaAposConclusao`; desfazer apaga logicamente a ocorrência)*
   - [x] concluir informando a data ("fiz ontem", "fui em março"); a próxima conta a partir dela. É o que permite aos hábitos começarem com "última vez" (H5.5) *(`concluirTarefa(id, feitaEm)`; data no futuro é recusada)*
-  - [ ] interface: escolher a data ao concluir e mostrar a próxima (dia 5, junto da T2.5 e T2.7–T2.9)
+  - [x] interface: escolher a data ao concluir e mostrar a próxima (dia 5, junto da T2.5 e T2.7–T2.9) *("Fiz em outro dia" no detalhe, começando em ontem; "Última vez · próxima" no campo Repete (`situacaoDaRecorrencia`); o aviso de conclusão diz a próxima. Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
 - [~] **T2.7** Como usuário, quero tarefas **recorrentes por frequência** (louça 5x/semana), com o progresso visível.
   - [x] meta por período (semana ou mês); cada conclusão registra uma no período atual *(cada conclusão é uma ocorrência do dia em que foi feita; `periodoDe` + `progressoFrequencia` contam na leitura, então virar o período zera sem acumular; data passada conta no período daquele dia; passar da meta conta, 6/5)*
-  - [ ] progresso "3/5" na lista (o Hoje chega na H5.1) *(conta pronta no domínio; falta a interface, dia 5)*
+  - [x] progresso "3/5" na lista (o Hoje chega na H5.1) *(no item da lista e no detalhe; cheio quando bate a meta; o aviso de conclusão mostra o novo 4/5. Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - ~~Dúvida: a semana começa na segunda?~~ Segunda, fixo no MVP (ISO 8601), como proposto.
   - ~~Dúvida: com "toda conclusão gera uma ocorrência" (T2.13), o 3/5 são três ocorrências no mesmo período. Como isso convive com o ID determinístico por `tarefaId + referencia` da T2.8?~~ Decidido na T2.6 (§13, 2026-12-17): cada conclusão da frequência é uma ocorrência com UUIDv7 e `referencia` = dia em que foi feita; o 3/5 conta as concluídas do período na leitura.
 - [~] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
@@ -257,11 +257,11 @@
   - [x] **ID determinístico** da ocorrência a partir de `tarefaId + referencia` (ex.: UUIDv5-like), para dois aparelhos não criarem a mesma ocorrência duas vezes depois da sync *(UUIDv5 de verdade, SHA-1 próprio conferido com vetores de referência)*
   - [x] testes: 3 dias sem abrir, virar a semana com 2/5, rodar duas vezes seguidas
   - Riscos: o ID determinístico foge da regra "UUIDv7 em tudo" (invariante 2); precisa de registro no §13 antes de implementar. *(Registrado no §13 em 2026-12-17; exceção anotada no §3.2 e no CLAUDE.md.)*
-- [ ] **T2.9** Como procrastinador, quero **adiar** uma tarefa e, a partir do 3º adiamento, receber uma sugestão gentil (quebrar, mover para Algum dia ou apagar).
-  - [ ] ação "Adiar": Hoje → amanhã (continua Hoje no dia seguinte), Esta semana → próxima semana; incrementa `adiamentos`
-  - [ ] no 3º adiamento, cartão gentil com: quebrar, mover para Algum dia, apagar, ou "só adiar"
-  - [ ] "quebrar" no MVP: cria tarefas novas na mesma área a partir de linhas digitadas e apaga (logicamente) a original
-  - Dúvida: "adiar para amanhã" precisa de um campo de data (ex.: `adiadaAte`)? O modelo atual não tem. Proposta: usar `horarioAgendado` só com a data, sem criar campo.
+- [~] **T2.9** Como procrastinador, quero **adiar** uma tarefa e, a partir do 3º adiamento, receber uma sugestão gentil (quebrar, mover para Algum dia ou apagar).
+  - [x] ação "Adiar": Hoje → amanhã (continua Hoje no dia seguinte), Esta semana → próxima semana; incrementa `adiamentos` *(`adiamento.ts`; data em `adiada_ate` (migração 0003); a adiada some dos grupos até a data e o resumo diz "Mais N adiadas"; trocar o "quando" à mão cancela o adiamento. Botão no detalhe. Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] no 3º adiamento, cartão gentil com: quebrar, mover para Algum dia, apagar, ou "só adiar" *(`componentes/SugestaoAdiamento.tsx`, também "Deixar como está")*
+  - [x] "quebrar" no MVP: cria tarefas novas na mesma área a partir de linhas digitadas e apaga (logicamente) a original *(as partes herdam o "quando"; a original só é apagada depois de criar todas)*
+  - ~~Dúvida: "adiar para amanhã" precisa de um campo de data (ex.: `adiadaAte`)? O modelo atual não tem. Proposta: usar `horarioAgendado` só com a data, sem criar campo.~~ Campo novo `adiada_ate` (migração 0003), separado do `horario_agendado`; a adiada some até a data (decisão do autor, 2026-12-17, §13).
 - [ ] **T2.10** Como usuário, quero etiquetar tarefas com **tags** livres, que cruzam áreas.
   - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
   - [ ] campo `tags[]`, edição no detalhe, filtro por tag na lista

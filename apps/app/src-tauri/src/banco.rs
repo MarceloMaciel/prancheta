@@ -29,6 +29,12 @@ pub fn migracoes() -> Vec<Migration> {
             sql: include_str!("../../../../packages/dominio/sql/0002_preferencia_local.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "adiada_ate",
+            sql: include_str!("../../../../packages/dominio/sql/0003_adiada_ate.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

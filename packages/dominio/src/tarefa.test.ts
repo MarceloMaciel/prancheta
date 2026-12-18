@@ -29,6 +29,7 @@ const linha: LinhaTarefa = {
   tags: '["casa"]',
   concluida_em: null,
   adiamentos: 0,
+  adiada_ate: null,
   ordem: "a0",
   apagado_em: null,
 };
@@ -102,6 +103,13 @@ describe("edicao", () => {
   it("nada muda: null (não grava operação à toa)", () => {
     expect(edicao(tarefa(), { titulo: " Lavar a louça ", notas: "", areaId: AREA_PESSOAL_ID })).toBeNull();
     expect(edicao(tarefa(), {})).toBeNull();
+  });
+
+  it("trocar o quando à mão cancela o adiamento pendente (T2.9)", () => {
+    const adiada = tarefa({ quando: "hoje", adiadaAte: "2026-12-18", adiamentos: 3 });
+    expect(edicao(adiada, { quando: "algum_dia" })).toEqual({ quando: "algum_dia", adiada_ate: null });
+    expect(edicao(adiada, { quando: "hoje" })).toBeNull();
+    expect(edicao(tarefa(), { quando: "semana" })).toEqual({ quando: "semana" });
   });
 
   it("apagar as notas grava nulo", () => {

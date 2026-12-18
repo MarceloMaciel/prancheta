@@ -7,17 +7,26 @@ import {
   type FiltroArea,
   filtroDeTexto,
   filtroEfetivo,
+  type Ocorrencia,
   PREFERENCIA_FILTRO_AREA,
   type Tarefa,
 } from "@prancheta/dominio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gravarPreferenciaLocal } from "./escrita";
-import { lerAreaPadrao, lerPreferenciaLocal, listarAreas, listarTarefas } from "./leitura";
+import {
+  lerAreaPadrao,
+  lerPreferenciaLocal,
+  listarAreas,
+  listarOcorrenciasDeRecorrentes,
+  listarTarefas,
+} from "./leitura";
 import { garantirOcorrencias } from "./ocorrencias";
 import { acompanharViradaDoDia } from "./virada-do-dia";
 
 export interface Dados {
   tarefas: Tarefa[];
+  /** Ocorrências das tarefas recorrentes, em qualquer estado, por tarefa (próxima data, 3/5). */
+  ocorrencias: Map<string, Ocorrencia[]>;
   /** Todas, arquivadas incluídas, na ordem. */
   areas: Area[];
   areaPadraoId: string;
@@ -37,14 +46,21 @@ export function useDados() {
   const montado = useRef(true);
 
   const recarregar = useCallback(async () => {
-    const [tarefas, areas, areaPadraoId, filtroTexto] = await Promise.all([
+    const [tarefas, ocorrencias, areas, areaPadraoId, filtroTexto] = await Promise.all([
       listarTarefas(),
+      listarOcorrenciasDeRecorrentes("todos"),
       listarAreas(),
       lerAreaPadrao(),
       lerPreferenciaLocal(PREFERENCIA_FILTRO_AREA),
     ]);
     if (!montado.current) return;
-    setDados({ tarefas, areas, areaPadraoId, filtro: filtroEfetivo(filtroDeTexto(filtroTexto), areas) });
+    setDados({
+      tarefas,
+      ocorrencias,
+      areas,
+      areaPadraoId,
+      filtro: filtroEfetivo(filtroDeTexto(filtroTexto), areas),
+    });
   }, []);
 
   /** Roda a ação, mostra o erro se houver e recarrega. Devolve `{ valor }`, ou `undefined` se falhou. */

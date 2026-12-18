@@ -1,6 +1,16 @@
 // Textos que dependem de número, área e filtro, comuns às telas.
 
-import type { Area, FiltroArea, Quando } from "@prancheta/dominio";
+import {
+  type Area,
+  type DataLocal,
+  descreverPrazo,
+  type FiltroArea,
+  type Ocorrencia,
+  type Quando,
+  type SituacaoRecorrencia,
+  situacaoDaRecorrencia,
+  type Tarefa,
+} from "@prancheta/dominio";
 
 export const NOMES_QUANDO: Record<Quando, string> = {
   hoje: "Hoje",
@@ -28,4 +38,63 @@ export function resumoDoFiltro(
   const nome = areas.find((a) => a.id === filtro.areaId)?.nome ?? "";
   const resto = escondidas > 0 ? ` Mais ${escondidas} nas outras áreas.` : "";
   return `${plural(visiveis, palavras.um, palavras.varios)} em ${nome}.${resto}`;
+}
+
+/** "3/5 nesta semana" */
+export function textoDoProgresso(feitas: number, meta: number, periodo: "semana" | "mes"): string {
+  return `${feitas}/${meta} ${periodo === "semana" ? "nesta semana" : "neste mês"}`;
+}
+
+/** Situação de agora de uma tarefa recorrente, para o detalhe (T2.5–T2.7). */
+export function textoDaSituacao(sit: SituacaoRecorrencia, hoje: DataLocal): string {
+  const quando = (d: DataLocal) => descreverPrazo(d, hoje).curto;
+  switch (sit.tipo) {
+    case "data_fixa":
+      if (sit.atual === null) return sit.proxima ? `Começa ${quando(sit.proxima)}` : "Não tem nenhuma data";
+      if (!sit.atualFeita) return `A de ${quando(sit.atual)} está por fazer`;
+      return sit.proxima ? `Feita · próxima: ${quando(sit.proxima)}` : "Feita · a repetição terminou";
+    case "apos_conclusao":
+      return sit.ultimaVez === null || sit.proxima === null
+        ? "Ainda não foi feita"
+        : `Última vez: ${quando(sit.ultimaVez)} · próxima: ${quando(sit.proxima)}`;
+    case "frequencia":
+      return textoDoProgresso(sit.progresso.feitas, sit.progresso.meta, sit.periodo);
+  }
+}
+
+/**
+ * Complemento do aviso de conclusão de uma tarefa recorrente: a situação depois de gravar a
+ * conclusão de `feitaEm` ("Próxima: 17 de mar", "4/5 nesta semana"). Vazio para a avulsa.
+ * Calcula sobre as ocorrências de antes, mais a conclusão nova, para não esperar a releitura.
+ */
+export function textoDepoisDeConcluir(
+  tarefa: Tarefa,
+  ocorrencias: readonly Ocorrencia[],
+  feitaEm: DataLocal,
+  hoje: DataLocal,
+): string {
+  const antes = situacaoDaRecorrencia(tarefa, ocorrencias, hoje);
+  if (!antes) return "";
+  const quando = (d: DataLocal) => descreverPrazo(d, hoje).curto;
+  if (antes.tipo === "data_fixa") {
+    // Concluir a atual deixa a próxima como está. Sem atual (antes da primeira data) ou com a
+    // atual já feita, a conclusão adiantou a própria `proxima`: não há o que anunciar.
+    return antes.atual !== null && !antes.atualFeita && antes.proxima
+      ? `Próxima: ${quando(antes.proxima)}`
+      : "";
+  }
+  const nova: Ocorrencia = {
+    id: "",
+    tarefaId: tarefa.id,
+    referencia: feitaEm,
+    concluidaEm: 1,
+    arquivadaEm: null,
+    apagadoEm: null,
+  };
+  const depois = situacaoDaRecorrencia(tarefa, [...ocorrencias, nova], hoje);
+  if (depois?.tipo === "apos_conclusao" && depois.proxima) return `Próxima: ${quando(depois.proxima)}`;
+  if (depois?.tipo === "frequencia") {
+    return textoDoProgresso(depois.progresso.feitas, depois.progresso.meta, depois.periodo);
+  }
+  return "";
 }

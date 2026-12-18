@@ -1,50 +1,77 @@
-// Detalhe da tarefa (T2.1, T2.3, T2.4, T2.12): título, quando, prazo, área e notas. Cada campo
-// grava ao sair dele (ou na hora, nos botões); não há botão "Salvar".
-// O editor de repetição e o "Adiar" chegam no dia 5 (T2.5–T2.9); aqui a repetição só é descrita.
+// Detalhe da tarefa (T2.1, T2.3–T2.9, T2.12): título, quando, repetição, prazo, área e notas.
+// Cada campo grava ao sair dele (ou na hora, nos botões); não há botão "Salvar", a não ser no
+// editor Repetir, que monta a repetição inteira antes de gravar.
 
 import {
+  type DataLocal,
   dataLocalDe,
   descreverPrazo,
+  descreverRecorrencia,
   type EdicaoTarefa,
+  modoDeConclusao,
+  podeAdiar,
   QUANDO,
+  type Recorrencia,
   recorrenciaDaTarefa,
+  situacaoDaRecorrencia,
+  somarDias,
+  sugerirAoAdiar,
   type Tarefa,
+  voltaEm,
 } from "@prancheta/dominio";
 import { useEffect, useState } from "react";
+import { EditorRepeticao } from "../componentes/EditorRepeticao";
 import { IconeVoltar } from "../componentes/Icones";
 import { SeletorArea } from "../componentes/SeletorArea";
+import { SugestaoAdiamento } from "../componentes/SugestaoAdiamento";
 import type { Dados } from "../dados/useDados";
-import { NOMES_QUANDO } from "./textos";
+import { NOMES_QUANDO, textoDaSituacao } from "./textos";
 
 interface Props {
   tarefa: Tarefa;
   dados: Dados;
   aoFechar: () => void;
   aoEditar: (mudancas: EdicaoTarefa) => void;
-  aoConcluir: () => void;
+  /** Sem data: hoje. Com data: "fiz ontem" (só nas que se concluem por ocorrência nova). */
+  aoConcluir: (feitaEm?: DataLocal) => void;
   aoApagar: () => void;
+  aoAdiar: () => void;
+  /** Resolve `true` se quebrou (e então o detalhe fecha). */
+  aoQuebrar: (texto: string) => Promise<boolean>;
 }
 
 function descreverRepeticao(tarefa: Tarefa): string {
   const rec = recorrenciaDaTarefa(tarefa);
   if (!rec) return tarefa.recorrencia ? "Repete (formato desconhecido)" : "Não repete";
-  switch (rec.tipo) {
-    case "data_fixa":
-      return "Repete em data fixa";
-    case "apos_conclusao":
-      return "Repete depois de concluir";
-    case "frequencia":
-      return `${rec.meta}x por ${rec.periodo === "semana" ? "semana" : "mês"}`;
-  }
+  return descreverRecorrencia(rec);
 }
 
-export function Detalhe({ tarefa, dados, aoFechar, aoEditar, aoConcluir, aoApagar }: Props) {
+export function Detalhe(props: Props) {
+  const { tarefa, dados, aoFechar, aoEditar, aoConcluir, aoApagar } = props;
   const [titulo, setTitulo] = useState(tarefa.titulo);
   const [notas, setNotas] = useState(tarefa.notas ?? "");
   // O campo de data muda a cada dígito do ano (0002, 0020, 0202, 2027): só grava ao sair dele.
   const [prazo, setPrazo] = useState(tarefa.prazo ?? "");
   const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const [editandoRepeticao, setEditandoRepeticao] = useState(false);
+  const [sugerindo, setSugerindo] = useState(false);
+  // "Fiz em outro dia" (T2.6): a data começa em ontem, o caso mais comum.
+  const [outroDia, setOutroDia] = useState<DataLocal | null>(null);
   const hoje = dataLocalDe(Date.now());
+  const rec = recorrenciaDaTarefa(tarefa);
+  const situacao = situacaoDaRecorrencia(tarefa, dados.ocorrencias.get(tarefa.id) ?? [], hoje);
+  const concluiEmOutroDia = modoDeConclusao(tarefa) === "nova_ocorrencia";
+  const adiavel = podeAdiar(tarefa);
+  const rotuloAdiar =
+    tarefa.quando === "semana"
+      ? "Adiar para a próxima semana"
+      : `Adiar para ${descreverPrazo(voltaEm("hoje", hoje), hoje).curto}`;
+
+  const adiar = () => (sugerirAoAdiar(tarefa) ? setSugerindo(true) : props.aoAdiar());
+  const salvarRepeticao = (recorrencia: Recorrencia | null) => {
+    setEditandoRepeticao(false);
+    aoEditar({ recorrencia });
+  };
 
   // Outra tarefa aberta, ou o valor gravado mudou: o campo mostra o que está no banco.
   useEffect(() => setTitulo(tarefa.titulo), [tarefa.titulo]);
@@ -102,7 +129,15 @@ export function Detalhe({ tarefa, dados, aoFechar, aoEditar, aoConcluir, aoApaga
       <dl className="campos">
         <div className="campo">
           <dt>Repete</dt>
-          <dd>{descreverRepeticao(tarefa)}</dd>
+          <dd className="campo-repete">
+            <span>{descreverRepeticao(tarefa)}</span>
+            {situacao && <span className="dica">{textoDaSituacao(situacao, hoje)}</span>}
+            {!editandoRepeticao && (
+              <button type="button" className="botao-texto" onClick={() => setEditandoRepeticao(true)}>
+                {rec || tarefa.recorrencia ? "Mudar repetição" : "Repetir"}
+              </button>
+            )}
+          </dd>
         </div>
         <div className="campo">
           <dt>
@@ -157,6 +192,79 @@ export function Detalhe({ tarefa, dados, aoFechar, aoEditar, aoConcluir, aoApaga
         </div>
       </dl>
 
+      {editandoRepeticao && (
+        <EditorRepeticao
+          valor={rec}
+          hoje={hoje}
+          aoSalvar={salvarRepeticao}
+          aoCancelar={() => setEditandoRepeticao(false)}
+        />
+      )}
+
+      {sugerindo && (
+        <SugestaoAdiamento
+          titulo={tarefa.titulo}
+          adiamentos={tarefa.adiamentos}
+          rotuloAdiar={`Só ${rotuloAdiar.toLowerCase()}`}
+          aoQuebrar={props.aoQuebrar}
+          aoMoverAlgumDia={() => {
+            setSugerindo(false);
+            aoEditar({ quando: "algum_dia" });
+          }}
+          aoApagar={aoApagar}
+          aoAdiar={() => {
+            setSugerindo(false);
+            props.aoAdiar();
+          }}
+          aoFechar={() => setSugerindo(false)}
+        />
+      )}
+
+      {outroDia !== null && (
+        <div className="cartao concluir-outro-dia">
+          <label className="rotulo" htmlFor="detalhe-feita-em">
+            Feita em
+          </label>
+          <input
+            id="detalhe-feita-em"
+            className="campo-texto"
+            type="date"
+            max={hoje}
+            value={outroDia}
+            onChange={(e) => setOutroDia(e.target.value)}
+          />
+          <p>A próxima conta a partir desse dia.</p>
+          <div className="detalhe-acoes">
+            <button type="button" className="botao botao-contorno" onClick={() => setOutroDia(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="botao botao-principal"
+              disabled={!outroDia || outroDia > hoje}
+              onClick={() => aoConcluir(outroDia)}
+            >
+              Concluir nesse dia
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(adiavel || concluiEmOutroDia) && outroDia === null && !sugerindo && (
+        <div className="detalhe-acoes-secundarias">
+          {adiavel && (
+            <button type="button" className="botao-texto" onClick={adiar}>
+              {rotuloAdiar}
+            </button>
+          )}
+          {concluiEmOutroDia && (
+            <button type="button" className="botao-texto" onClick={() => setOutroDia(somarDias(hoje, -1))}>
+              Fiz em outro dia
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="detalhe-acoes">
         <button
           type="button"
@@ -165,7 +273,7 @@ export function Detalhe({ tarefa, dados, aoFechar, aoEditar, aoConcluir, aoApaga
         >
           {confirmarApagar ? "Toque de novo para apagar" : "Apagar"}
         </button>
-        <button type="button" className="botao botao-principal" onClick={aoConcluir}>
+        <button type="button" className="botao botao-principal" onClick={() => aoConcluir()}>
           Concluir
         </button>
       </div>

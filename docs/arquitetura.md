@@ -72,7 +72,7 @@ Area          id, nome, cor, icone?, apelidos[], ordem, arquivadaEm?  -- ex.: Pe
 Configuracao  id (fixo, linha única), areaPadraoId         -- preferências que valem em todos os aparelhos
 Tarefa        id, espacoId, areaId, tipo (tarefa|lembrete), titulo, notas?,
               quando (hoje|semana|algum_dia|null), prazo?, horarioAgendado?, recorrencia?,
-              lembretes[], tags[], concluidaEm?, adiamentos, ordem
+              lembretes[], tags[], concluidaEm?, adiamentos, adiadaAte?, ordem
 Ocorrencia    id, tarefaId, referencia (unica|data|data-hora|periodo), concluidaEm?, arquivadaEm?,
               nota?, eventoOrigem? ({eventoId, inicio})   -- uma por conclusão (§3.8)
 Evento        id, espacoId, areaId, titulo, inicio, fim, diaInteiro, local?, notas?,
@@ -109,6 +109,8 @@ Regras transversais:
 ### 3.4 Adiar sem culpa
 
 Cada adiamento incrementa `adiamentos`. A partir do 3º, o app pergunta com gentileza: quebrar em partes, mover para "Algum dia" ou apagar. O app nunca usa vermelho para indicar atraso.
+
+Adiar não muda o `quando`: grava em `adiadaAte` o dia em que a tarefa volta (Hoje → amanhã; Esta semana → a próxima segunda). Até lá ela some das listas, e o resumo diz quantas estão adiadas; no dia, volta sozinha, sem marca. Escolher o `quando` à mão cancela o adiamento.
 
 ### 3.5 Áreas e filtro de área
 
@@ -516,3 +518,4 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-17 | **Ocorrências de `apos_conclusao` e `frequencia` têm UUIDv7, uma por conclusão**, com `referencia` = dia em que foi feita (data informada pelo usuário ou hoje) e `concluidaEm` = instante do registro; próxima data e progresso são calculados na leitura; desfazer apaga logicamente a ocorrência. ID determinístico só para as ocorrências criadas pelo app (atual da `data_fixa`, T2.8; `unica` da avulsa, T2.13) (T2.6, §3.8) | Decisão do autor: duas conclusões offline em aparelhos diferentes são duas conclusões de verdade, não uma colisão; evita sequência no ID e resolve a dúvida da T2.7. Data passada sem campo novo e sem instante fictício |
 | 2026-12-17 | **Ocorrência da `data_fixa` com ID determinístico UUIDv5** (RFC 9562, SHA-1 próprio em `uuid.ts`, sem dependência) do nome `ocorrencia:<tarefaId>:<referencia>` no namespace fixo `6441e667-c35e-4836-bc12-8a30525b173a`, que nunca muda. A ocorrência atual é a da data mais recente até hoje (`dataFixaAnterior`) e vale até a próxima chegar; `garantirOcorrenciaAtual` cria a atual se não existe e arquiva as anteriores não feitas, e roda ao abrir o app, ao virar o dia (temporizador até a meia-noite local, no máximo 1 h) e ao voltar ao primeiro plano. Concluir com a atual feita adianta a próxima (uma só); desfazer limpa `concluidaEm` e a linha é reaproveitada. A tarefa recorrente em si nunca fica concluída (T2.8) | Decisão do autor: arquivar na virada do dia esconderia a conta não paga no dia 11. O ID determinístico evita duas ocorrências iguais depois da sync; UUIDv5 é padrão e o SHA-1 aqui não tem papel de segurança. A garantia lê todas as ocorrências das tarefas de data fixa; filtrar por data fica para quando o volume pedir |
 | 2026-12-17 | **Widget Android só de leitura e janela compacta na bandeja (Windows e Linux), no pós-MVP**; widget nativo do Windows 11 descartado; gravar fora da camada TS (fila de ações nativas) fica em aberto (§7.1) | Decisão do autor: baixa prioridade. Só leitura não toca na invariante 1; a janela Tauri reaproveita o React |
+| 2026-12-17 | **Adiar grava `adiada_ate`** (data local, migração 0003), campo sincronizado separado de `horario_agendado`; o `quando` não muda (Hoje volta amanhã, Esta semana volta na próxima segunda); a adiada some das listas até a data e o resumo conta quantas; escolher o `quando` à mão limpa `adiada_ate`; `adiamentos` nunca zera. "Quebrar" cria as partes na mesma área e com o mesmo `quando` e só depois apaga a original (T2.9, §3.4) | Decisão do autor: `horario_agendado` é da Agenda e dos lembretes (A4); misturar "adiada" com "agendada" confundiria os alarmes. Sumir até a data é o "continua Hoje no dia seguinte" do critério, sem uma seção a mais |

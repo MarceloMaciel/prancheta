@@ -1,5 +1,6 @@
 // Tela Tarefas (T2.3): Hoje, Esta semana e Algum dia, reordenáveis. "Sem quando" junta as que têm
-// prazo ou repetição mas nenhum "quando"; só aparece se tiver alguma.
+// prazo ou repetição mas nenhum "quando"; só aparece se tiver alguma. As adiadas (T2.9) somem até
+// o dia em que voltam; o resumo diz quantas são, para nada parecer sumido.
 
 import {
   agruparPorQuando,
@@ -10,6 +11,7 @@ import {
   naCaixaDeEntrada,
   pendente,
   type Quando,
+  situacaoDaRecorrencia,
   type Tarefa,
 } from "@prancheta/dominio";
 import { useState } from "react";
@@ -40,7 +42,8 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
 
   const foraDaCaixa = dados.tarefas.filter((t) => pendente(t) && !naCaixaDeEntrada(t));
   const { visiveis, escondidas } = filtrarPorArea(foraDaCaixa, dados.filtro, dados.areas, dados.areaPadraoId);
-  const grupos = agruparPorQuando(visiveis);
+  const grupos = agruparPorQuando(visiveis, hoje);
+  const mostradas = visiveis.length - grupos.adiadas;
 
   const secao = (grupo: GrupoTarefas) => {
     const lista = grupos[grupo];
@@ -79,6 +82,7 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
                 areas={dados.areas}
                 areaPadraoId={dados.areaPadraoId}
                 hoje={hoje}
+                situacao={situacaoDaRecorrencia(t, dados.ocorrencias.get(t.id) ?? [], hoje)}
                 aoConcluir={() => aoConcluir(t)}
                 aoAbrir={() => aoAbrir(t.id)}
                 aoTrocarQuando={(quando) => void aoEditar(t.id, { quando })}
@@ -107,13 +111,15 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
     <>
       <h1>Tarefas</h1>
       <p className="resumo">
-        {resumoDoFiltro(visiveis.length, escondidas, dados.filtro, dados.areas, {
+        {resumoDoFiltro(mostradas, escondidas, dados.filtro, dados.areas, {
           um: "para fazer",
           varios: "para fazer",
           semFiltro: "Uma coisa de cada vez.",
         })}
+        {grupos.adiadas > 0 &&
+          ` Mais ${plural(grupos.adiadas, "adiada, que volta", "adiadas, que voltam")} no dia certo.`}
       </p>
-      {visiveis.length === 0 && (
+      {mostradas === 0 && (
         <p className="vazio">
           Nenhuma tarefa com "quando" por aqui. O que você capturar vai para a Caixa de entrada; de lá, um
           toque traz para Hoje, Esta semana ou Algum dia.

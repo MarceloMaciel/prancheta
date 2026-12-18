@@ -158,3 +158,19 @@ describe("migração 0002 (preferências do aparelho)", () => {
     ).toThrow(/UNIQUE/);
   });
 });
+
+describe("migração 0003 (adiar, T2.9)", () => {
+  const SQL_V2 = readFileSync(new URL("../sql/0002_preferencia_local.sql", import.meta.url), "utf8");
+  const SQL_V3 = readFileSync(new URL("../sql/0003_adiada_ate.sql", import.meta.url), "utf8");
+
+  it("acrescenta adiada_ate à tarefa, opcional, sem mexer nas linhas que já existem", () => {
+    db.exec(SQL_V2);
+    inserir("tarefa", tarefa());
+    db.exec(SQL_V3);
+    expect(colunas("tarefa").find((c) => c.name === "adiada_ate")).toMatchObject({ notnull: 0 });
+    const ler = () => db.prepare("SELECT adiada_ate FROM tarefa").get() as { adiada_ate: string | null };
+    expect(ler().adiada_ate).toBeNull();
+    db.prepare("UPDATE tarefa SET adiada_ate = ?").run("2026-12-18");
+    expect(ler().adiada_ate).toBe("2026-12-18");
+  });
+});

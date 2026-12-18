@@ -3,6 +3,9 @@
 
 import {
   areaDeExibicao,
+  type DataLocal,
+  dataLocalDe,
+  descreverPrazo,
   type EdicaoTarefa,
   passaNoFiltro,
   type Quando,
@@ -14,14 +17,22 @@ import { BarraCaptura } from "./componentes/BarraCaptura";
 import { FiltroArea } from "./componentes/FiltroArea";
 import { IconeAjustes, IconeEntrada, IconeTarefas } from "./componentes/Icones";
 import { arquivarArea, criarArea, desarquivarArea, editarArea, trocarAreaPadrao } from "./dados/areas";
-import { apagarTarefa, concluirTarefa, criarTarefa, desfazerConclusao, editarTarefa } from "./dados/tarefas";
+import {
+  adiarTarefa,
+  apagarTarefa,
+  concluirTarefa,
+  criarTarefa,
+  desfazerConclusao,
+  editarTarefa,
+  quebrarTarefa,
+} from "./dados/tarefas";
 import { useDados } from "./dados/useDados";
 import { Ajustes } from "./telas/Ajustes";
 import { CaixaDeEntrada } from "./telas/CaixaDeEntrada";
 import { Detalhe } from "./telas/Detalhe";
 import { EditarArea } from "./telas/EditarArea";
 import { Tarefas } from "./telas/Tarefas";
-import { NOMES_QUANDO } from "./telas/textos";
+import { NOMES_QUANDO, plural, textoDepoisDeConcluir } from "./telas/textos";
 
 type Tela = "entrada" | "tarefas" | "ajustes";
 
@@ -53,11 +64,19 @@ export function App() {
 
   const editar = (id: string, mudancas: EdicaoTarefa) => void agir(() => editarTarefa(id, mudancas));
 
-  const concluir = async (tarefa: Tarefa) => {
-    const feita = await agir(() => concluirTarefa(tarefa.id));
+  const concluir = async (tarefa: Tarefa, feitaEm?: DataLocal) => {
+    const hoje = dataLocalDe(Date.now());
+    // Calculado antes de gravar: depois, `dados` (deste desenho) já estaria desatualizado.
+    const depois = textoDepoisDeConcluir(
+      tarefa,
+      dados.ocorrencias.get(tarefa.id) ?? [],
+      feitaEm ?? hoje,
+      hoje,
+    );
+    const feita = await agir(() => concluirTarefa(tarefa.id, feitaEm));
     if (!feita) return;
     if (detalheId === tarefa.id) setDetalheId(null);
-    avisar(`Concluída: ${tarefa.titulo}`, {
+    avisar(`Concluída: ${tarefa.titulo}${depois ? `. ${depois}` : ""}`, {
       rotulo: "Desfazer",
       fazer: () => void agir(() => desfazerConclusao(tarefa.id, feita.valor)),
     });
@@ -82,6 +101,22 @@ export function App() {
     void agir(() => editarTarefa(id, { quando })).then(
       (ok) => ok && avisar(`Movida para ${NOMES_QUANDO[quando]}`),
     );
+  };
+
+  // T2.9: adiar some com a tarefa até o dia em que ela volta; por isso o detalhe fecha.
+  const adiar = async (tarefa: Tarefa) => {
+    const adiada = await agir(() => adiarTarefa(tarefa.id));
+    if (!adiada) return;
+    setDetalheId(null);
+    avisar(`Adiada: ${tarefa.titulo}. Volta ${descreverPrazo(adiada.valor, dataLocalDe(Date.now())).curto}.`);
+  };
+
+  const quebrar = async (tarefa: Tarefa, texto: string): Promise<boolean> => {
+    const quebrada = await agir(() => quebrarTarefa(tarefa.id, texto));
+    if (!quebrada) return false;
+    setDetalheId(null);
+    avisar(`${tarefa.titulo}: ${plural(quebrada.valor, "parte criada", "partes criadas")}`);
+    return true;
   };
 
   const tarefaAberta = detalheId ? dados.tarefas.find((t) => t.id === detalheId) : undefined;
@@ -199,7 +234,9 @@ export function App() {
             dados={dados}
             aoFechar={() => setDetalheId(null)}
             aoEditar={(m) => editar(tarefaAberta.id, m)}
-            aoConcluir={() => void concluir(tarefaAberta)}
+            aoConcluir={(feitaEm) => void concluir(tarefaAberta, feitaEm)}
+            aoAdiar={() => void adiar(tarefaAberta)}
+            aoQuebrar={(texto) => quebrar(tarefaAberta, texto)}
             aoApagar={() =>
               void agir(() => apagarTarefa(tarefaAberta.id)).then((ok) => {
                 if (!ok) return;

@@ -4,14 +4,17 @@
 
 import { dataLocalDe, garantirOcorrenciaAtual } from "@prancheta/dominio";
 import { criar, escrever } from "./escrita";
-import { listarOcorrenciasDeDataFixa, listarTarefas } from "./leitura";
+import { listarOcorrenciasDeRecorrentes, listarTarefas } from "./leitura";
 
 let emAndamento: Promise<void> | undefined;
 
 async function rodar(): Promise<void> {
   const agora = Date.now();
   const hoje = dataLocalDe(agora);
-  const [tarefas, porTarefa] = await Promise.all([listarTarefas(), listarOcorrenciasDeDataFixa()]);
+  const [tarefas, porTarefa] = await Promise.all([
+    listarTarefas(),
+    listarOcorrenciasDeRecorrentes("data_fixa"),
+  ]);
   for (const tarefa of tarefas) {
     const ajuste = garantirOcorrenciaAtual(tarefa, porTarefa.get(tarefa.id) ?? [], hoje, agora);
     for (const { id, campos } of ajuste.alterar) await escrever("ocorrencia", id, campos);

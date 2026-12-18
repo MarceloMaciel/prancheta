@@ -1,8 +1,10 @@
 // Listas de tarefas (T2.2, T2.3, T2.12): Caixa de entrada, grupos por "quando", filtro de área e
 // reordenação. Funções puras sobre as tarefas já lidas; a interface só desenha o resultado.
 
+import { estaAdiada } from "./adiamento";
 import { type Area, areaDeExibicao, type FiltroArea, passaNoFiltro } from "./area";
 import { type ChaveOrdem, chaveEntre } from "./ordem";
+import type { DataLocal } from "./recorrencia";
 import type { Quando, Tarefa } from "./tarefa";
 import type { Uuid } from "./uuid";
 
@@ -82,12 +84,22 @@ export function filtroDeTexto(texto: string | undefined): FiltroArea {
   return { tipo: "tudo" };
 }
 
-/** Separa as tarefas pendentes fora da Caixa nos grupos da tela Tarefas, mantendo a ordem. */
-export function agruparPorQuando(tarefas: readonly Tarefa[]): Record<GrupoTarefas, Tarefa[]> {
-  const grupos: Record<GrupoTarefas, Tarefa[]> = { hoje: [], semana: [], algum_dia: [], sem_quando: [] };
+/**
+ * Separa as tarefas pendentes fora da Caixa nos grupos da tela Tarefas, mantendo a ordem. As
+ * adiadas (T2.9) ficam de fora até o dia em que voltam; `adiadas` diz quantas, para o resumo.
+ */
+export function agruparPorQuando(
+  tarefas: readonly Tarefa[],
+  hoje: DataLocal,
+): Record<GrupoTarefas, Tarefa[]> & { adiadas: number } {
+  const grupos = { hoje: [], semana: [], algum_dia: [], sem_quando: [], adiadas: 0 } as Record<
+    GrupoTarefas,
+    Tarefa[]
+  > & { adiadas: number };
   for (const t of tarefas) {
     if (!pendente(t) || naCaixaDeEntrada(t)) continue;
-    grupos[t.quando ?? "sem_quando"].push(t);
+    if (estaAdiada(t, hoje)) grupos.adiadas++;
+    else grupos[t.quando ?? "sem_quando"].push(t);
   }
   return grupos;
 }

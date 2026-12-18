@@ -39,6 +39,7 @@ const tarefa = (mudar: Partial<Tarefa> = {}): Tarefa => ({
   tags: [],
   concluidaEm: null,
   adiamentos: 0,
+  adiadaAte: null,
   ordem: "a0",
   apagadoEm: null,
   ...mudar,

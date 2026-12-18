@@ -28,6 +28,8 @@ export interface Tarefa {
   /** ms Unix */
   concluidaEm: number | null;
   adiamentos: number;
+  /** Adiada até esta data local (T2.9): até lá some de Hoje e de Esta semana. */
+  adiadaAte: DataLocal | null;
   ordem: ChaveOrdem;
   /** ms Unix */
   apagadoEm: number | null;
@@ -48,6 +50,7 @@ export interface LinhaTarefa {
   tags: string;
   concluida_em: number | null;
   adiamentos: number;
+  adiada_ate: string | null;
   ordem: string;
   apagado_em: number | null;
 }
@@ -72,6 +75,7 @@ export function tarefaDaLinha(linha: LinhaTarefa): Tarefa {
     tags: JSON.parse(linha.tags),
     concluidaEm: linha.concluida_em,
     adiamentos: linha.adiamentos,
+    adiadaAte: ehDataLocal(linha.adiada_ate) ? linha.adiada_ate : null,
     ordem: linha.ordem,
     apagadoEm: linha.apagado_em,
   };
@@ -105,6 +109,8 @@ export interface DadosNovaTarefa {
   areaId: Uuid;
   ordem: ChaveOrdem;
   notas?: string | null;
+  /** As partes de uma tarefa quebrada (T2.9) herdam o "quando" da original. */
+  quando?: Quando | null;
 }
 
 /** Campos da criação. Tudo que não vem aqui fica no padrão do banco (sem quando, sem prazo…). */
@@ -117,6 +123,8 @@ export function novaTarefa(dados: DadosNovaTarefa): CamposTarefa {
   };
   const notas = normalizarNotas(dados.notas ?? null);
   if (notas !== null) campos.notas = notas;
+  const quando = validarQuando(dados.quando ?? null);
+  if (quando !== null) campos.quando = quando;
   return campos;
 }
 
@@ -172,7 +180,11 @@ export function edicao(tarefa: Tarefa, mudancas: EdicaoTarefa): CamposTarefa | n
   }
   if (mudancas.quando !== undefined) {
     const quando = validarQuando(mudancas.quando);
-    if (quando !== tarefa.quando) campos.quando = quando;
+    if (quando !== tarefa.quando) {
+      campos.quando = quando;
+      // Escolher o "quando" à mão é decidir de novo: o adiamento pendente deixa de valer (T2.9).
+      if (tarefa.adiadaAte !== null) campos.adiada_ate = null;
+    }
   }
   if (mudancas.prazo !== undefined) {
     const prazo = validarPrazo(mudancas.prazo);

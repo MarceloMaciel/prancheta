@@ -2,6 +2,7 @@
 // camada de operações (`escrita.ts`). Nada grava se a regra disser que não há o que mudar.
 
 import {
+  adiamento,
   apagamento,
   type CamposTarefa,
   desfazerConclusao as camposDesfazerConclusao,
@@ -17,6 +18,8 @@ import {
   modoDeConclusao,
   novaConclusao,
   novaTarefa,
+  partesDaQuebra,
+  type Quando,
   type Tarefa,
 } from "@prancheta/dominio";
 import { criar, escrever } from "./escrita";
@@ -33,13 +36,14 @@ export interface OpcoesNovaTarefa {
   /** Sem área, a tarefa nasce na área padrão (§3.5). */
   areaId?: string;
   notas?: string | null;
+  quando?: Quando | null;
 }
 
 /** Cria a tarefa no fim da lista. Devolve o ID. */
 export async function criarTarefa(titulo: string, opcoes: OpcoesNovaTarefa = {}): Promise<string> {
   const areaId = opcoes.areaId ?? (await lerAreaPadrao());
   const ordem = chaveEntre(await ultimaOrdemDeTarefa(), null);
-  return criar("tarefa", novaTarefa({ titulo, areaId, ordem, notas: opcoes.notas }));
+  return criar("tarefa", novaTarefa({ titulo, areaId, ordem, notas: opcoes.notas, quando: opcoes.quando }));
 }
 
 async function aplicar(id: string, regra: (tarefa: Tarefa) => CamposTarefa | null): Promise<void> {
@@ -101,4 +105,29 @@ export async function desfazerConclusao(id: string, ocorrenciaId?: string | null
 
 export function apagarTarefa(id: string): Promise<void> {
   return aplicar(id, (t) => apagamento(t, Date.now()));
+}
+
+/**
+ * Adia a tarefa (T2.9): some até amanhã (Hoje) ou até a próxima segunda (Esta semana) e conta um
+ * adiamento. Devolve o dia em que ela volta.
+ */
+export async function adiarTarefa(id: string): Promise<DataLocal> {
+  const campos = adiamento(await lerExistente(id), dataLocalDe(Date.now()));
+  await escrever("tarefa", id, campos);
+  return campos.adiada_ate as DataLocal;
+}
+
+/**
+ * Quebra a tarefa em partes (T2.9): cria uma tarefa por linha, na mesma área e com o mesmo
+ * "quando", e só depois apaga (logicamente) a original. Se algo falhar no meio, a original fica:
+ * sobrar uma parte a mais é melhor que perder a tarefa. Devolve quantas partes foram criadas.
+ */
+export async function quebrarTarefa(id: string, texto: string): Promise<number> {
+  const original = await lerExistente(id);
+  const partes = partesDaQuebra(texto);
+  for (const titulo of partes) {
+    await criarTarefa(titulo, { areaId: original.areaId, quando: original.quando });
+  }
+  await apagarTarefa(id);
+  return partes.length;
 }

@@ -13,6 +13,7 @@ import {
 import { chaveEntre } from "./ordem";
 import type { Tarefa } from "./tarefa";
 
+const HOJE = "2026-12-17";
 const ESTUDO_ID = "0193a1b2-0000-7000-8000-0000000000e1";
 
 const areas: Area[] = [
@@ -54,6 +55,7 @@ function tarefa(mudar: Partial<Tarefa> = {}): Tarefa {
     tags: [],
     concluidaEm: null,
     adiamentos: 0,
+    adiadaAte: null,
     ordem: "a0",
     apagadoEm: null,
     ...mudar,
@@ -87,20 +89,28 @@ describe("agruparPorQuando", () => {
     const h2 = tarefa({ quando: "hoje" });
     const a1 = tarefa({ quando: "algum_dia" });
     const comPrazo = tarefa({ prazo: "2026-12-20" });
-    const grupos = agruparPorQuando([
-      h1,
-      s1,
-      tarefa(),
-      h2,
-      a1,
-      comPrazo,
-      tarefa({ quando: "hoje", concluidaEm: 1 }),
-    ]);
-    expect(grupos).toEqual({ hoje: [h1, h2], semana: [s1], algum_dia: [a1], sem_quando: [comPrazo] });
+    const grupos = agruparPorQuando(
+      [h1, s1, tarefa(), h2, a1, comPrazo, tarefa({ quando: "hoje", concluidaEm: 1 })],
+      HOJE,
+    );
+    expect(grupos).toEqual({
+      hoje: [h1, h2],
+      semana: [s1],
+      algum_dia: [a1],
+      sem_quando: [comPrazo],
+      adiadas: 0,
+    });
   });
 
   it("tarefa de Hoje não feita continua em Hoje (o grupo não depende da data)", () => {
-    expect(agruparPorQuando([tarefa({ quando: "hoje" })]).hoje).toHaveLength(1);
+    expect(agruparPorQuando([tarefa({ quando: "hoje" })], HOJE).hoje).toHaveLength(1);
+  });
+
+  it("adiada some até a data e volta sozinha nela, sem marca", () => {
+    const adiada = tarefa({ quando: "hoje", adiadaAte: "2026-12-18", adiamentos: 1 });
+    expect(agruparPorQuando([adiada], HOJE)).toMatchObject({ hoje: [], adiadas: 1 });
+    expect(agruparPorQuando([adiada], "2026-12-18")).toMatchObject({ hoje: [adiada], adiadas: 0 });
+    expect(agruparPorQuando([adiada], "2026-12-25")).toMatchObject({ hoje: [adiada], adiadas: 0 });
   });
 });
 

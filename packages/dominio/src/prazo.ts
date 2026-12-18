@@ -4,8 +4,8 @@
 import { type DataLocal, diaDaSemana, diasEntre, partesDaData } from "./recorrencia";
 
 const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"] as const;
-const DIAS_CURTOS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"] as const;
-const MESES = [
+export const DIAS_CURTOS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"] as const;
+export const MESES = [
   "janeiro",
   "fevereiro",
   "março",

@@ -1,4 +1,5 @@
 // Item da lista de tarefas: concluir, abrir o detalhe, trocar o "quando" e (ordenando) mover.
+// Na frequência (T2.7), mostra o progresso do período ("3/5").
 
 import {
   type Area,
@@ -6,18 +7,20 @@ import {
   type DataLocal,
   QUANDO,
   type Quando,
+  type SituacaoRecorrencia,
   type Tarefa,
 } from "@prancheta/dominio";
 import { IconeDescer, IconeSubir } from "../componentes/Icones";
 import { MarcadorArea } from "../componentes/MarcadorArea";
 import { Prazo } from "../componentes/Prazo";
-import { NOMES_QUANDO } from "./textos";
+import { NOMES_QUANDO, textoDoProgresso } from "./textos";
 
 interface Props {
   tarefa: Tarefa;
   areas: readonly Area[];
   areaPadraoId: string;
   hoje: DataLocal;
+  situacao: SituacaoRecorrencia | null;
   aoConcluir: () => void;
   aoAbrir: () => void;
   aoTrocarQuando: (quando: Quando | null) => void;
@@ -26,7 +29,8 @@ interface Props {
 }
 
 export function ItemTarefa(p: Props) {
-  const { tarefa } = p;
+  const { tarefa, situacao } = p;
+  const progresso = situacao?.tipo === "frequencia" ? situacao : null;
   return (
     <li className="item">
       <button
@@ -40,6 +44,27 @@ export function ItemTarefa(p: Props) {
       <button type="button" className="item-corpo" onClick={p.aoAbrir}>
         <span className="item-titulo">{tarefa.titulo}</span>
         <span className="item-meta">
+          {progresso && (
+            <span
+              className={
+                progresso.progresso.feitas >= progresso.progresso.meta
+                  ? "progresso progresso-completo"
+                  : "progresso"
+              }
+              title={textoDoProgresso(
+                progresso.progresso.feitas,
+                progresso.progresso.meta,
+                progresso.periodo,
+              )}
+            >
+              <span aria-hidden="true">
+                {progresso.progresso.feitas}/{progresso.progresso.meta}
+              </span>
+              <span className="so-leitor">
+                {textoDoProgresso(progresso.progresso.feitas, progresso.progresso.meta, progresso.periodo)}
+              </span>
+            </span>
+          )}
           {tarefa.prazo && <Prazo prazo={tarefa.prazo} hoje={p.hoje} />}
           <MarcadorArea area={areaDeExibicao(tarefa.areaId, p.areas, p.areaPadraoId)} />
         </span>
