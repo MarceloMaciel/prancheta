@@ -241,14 +241,15 @@
   - [ ] interface: editor Repetir no detalhe (dia 5, junto da T2.6–T2.9)
   - Camada: `packages/dominio/src/recorrencia`
   - Riscos: fuso, horário de verão e dia 31 em mês curto; testes com datas fixas.
-- [ ] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).
-  - [ ] próxima ocorrência = data da conclusão + intervalo (dias, semanas, meses); desfazer a conclusão desfaz a próxima
-  - [ ] concluir informando a data ("fiz ontem", "fui em março"); a próxima conta a partir dela. É o que permite aos hábitos começarem com "última vez" (H5.5)
-- [ ] **T2.7** Como usuário, quero tarefas **recorrentes por frequência** (louça 5x/semana), com o progresso visível.
-  - [ ] meta por período (semana ou mês); cada conclusão registra uma no período atual
-  - [ ] progresso "3/5" na lista (o Hoje chega na H5.1)
-  - Dúvida: a semana começa na segunda? Proposta: segunda, fixo no MVP.
-  - Dúvida: com "toda conclusão gera uma ocorrência" (T2.13), o 3/5 são três ocorrências no mesmo período. Como isso convive com o ID determinístico por `tarefaId + referencia` da T2.8? Decidir aqui e registrar no §13.
+- [~] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).
+  - [x] próxima ocorrência = data da conclusão + intervalo (dias, semanas, meses); desfazer a conclusão desfaz a próxima *(cada conclusão é uma `Ocorrencia` com UUIDv7; a próxima sai da leitura, `ultimaVez` + `proximaAposConclusao`; desfazer apaga logicamente a ocorrência)*
+  - [x] concluir informando a data ("fiz ontem", "fui em março"); a próxima conta a partir dela. É o que permite aos hábitos começarem com "última vez" (H5.5) *(`concluirTarefa(id, feitaEm)`; data no futuro é recusada)*
+  - [ ] interface: escolher a data ao concluir e mostrar a próxima (dia 5, junto da T2.5 e T2.7–T2.9)
+- [~] **T2.7** Como usuário, quero tarefas **recorrentes por frequência** (louça 5x/semana), com o progresso visível.
+  - [x] meta por período (semana ou mês); cada conclusão registra uma no período atual *(cada conclusão é uma ocorrência do dia em que foi feita; `periodoDe` + `progressoFrequencia` contam na leitura, então virar o período zera sem acumular; data passada conta no período daquele dia; passar da meta conta, 6/5)*
+  - [ ] progresso "3/5" na lista (o Hoje chega na H5.1) *(conta pronta no domínio; falta a interface, dia 5)*
+  - ~~Dúvida: a semana começa na segunda?~~ Segunda, fixo no MVP (ISO 8601), como proposto.
+  - ~~Dúvida: com "toda conclusão gera uma ocorrência" (T2.13), o 3/5 são três ocorrências no mesmo período. Como isso convive com o ID determinístico por `tarefaId + referencia` da T2.8?~~ Decidido na T2.6 (§13, 2026-12-17): cada conclusão da frequência é uma ocorrência com UUIDv7 e `referencia` = dia em que foi feita; o 3/5 conta as concluídas do período na leitura.
 - [ ] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
   - [ ] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual

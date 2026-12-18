@@ -3,6 +3,7 @@
 export * from "./area";
 export * from "./erros";
 export * from "./esquema";
+export * from "./ocorrencia";
 export * from "./ordem";
 export * from "./recorrencia";
 export * from "./tarefa";

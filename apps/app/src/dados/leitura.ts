@@ -5,7 +5,10 @@ import {
   areaDaLinha,
   CONFIGURACAO_ID,
   type LinhaArea,
+  type LinhaOcorrencia,
   type LinhaTarefa,
+  type Ocorrencia,
+  ocorrenciaDaLinha,
   PREFERENCIA_APARELHO_ID,
   TABELA_PREFERENCIA_LOCAL,
   type Tarefa,
@@ -78,4 +81,27 @@ export async function ultimaOrdemDeTarefa(): Promise<string | null> {
   const db = await abrirBanco();
   const [linha] = await db.select<{ ordem: string | null }[]>("SELECT max(ordem) AS ordem FROM tarefa");
   return linha?.ordem ?? null;
+}
+
+const COLUNAS_OCORRENCIA = "id, tarefa_id, referencia, concluida_em, arquivada_em, apagado_em";
+
+/** A ocorrência, mesmo apagada; `undefined` se não existe. */
+export async function lerOcorrencia(id: string): Promise<Ocorrencia | undefined> {
+  const db = await abrirBanco();
+  const [linha] = await db.select<LinhaOcorrencia[]>(
+    `SELECT ${COLUNAS_OCORRENCIA} FROM ocorrencia WHERE id = ?1`,
+    [id],
+  );
+  return linha && ocorrenciaDaLinha(linha);
+}
+
+/** Ocorrências não apagadas de uma tarefa, da mais recente para a mais antiga. */
+export async function listarOcorrencias(tarefaId: string): Promise<Ocorrencia[]> {
+  const db = await abrirBanco();
+  const linhas = await db.select<LinhaOcorrencia[]>(
+    `SELECT ${COLUNAS_OCORRENCIA} FROM ocorrencia WHERE tarefa_id = ?1 AND apagado_em IS NULL ` +
+      "ORDER BY referencia DESC, id DESC",
+    [tarefaId],
+  );
+  return linhas.map(ocorrenciaDaLinha);
 }

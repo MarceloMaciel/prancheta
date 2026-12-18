@@ -5,6 +5,7 @@
 
 import { ErroDominio } from "./erros";
 import { ESPACO_PADRAO_ID } from "./esquema";
+import { concluiPorOcorrencia } from "./ocorrencia";
 import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
 import { type Recorrencia, validarRecorrencia } from "./recorrencia";
 import { ehUuidV7, type Uuid } from "./uuid";
@@ -154,9 +155,13 @@ export function edicao(tarefa: Tarefa, mudancas: EdicaoTarefa): CamposTarefa | n
   return Object.keys(campos).length > 0 ? campos : null;
 }
 
-/** Concluir marca a hora; concluir de novo não muda nada. */
+/**
+ * Concluir marca a hora; concluir de novo não muda nada. A tarefa `apos_conclusao` ou
+ * `frequencia` nunca fica concluída: cada conclusão é uma ocorrência (`novaConclusao`).
+ */
 export function conclusao(tarefa: Tarefa, agora: number): CamposTarefa | null {
   exigirNaoApagada(tarefa);
+  if (concluiPorOcorrencia(tarefa)) throw new TypeError("essa tarefa se conclui por ocorrência");
   return tarefa.concluidaEm === null ? { concluida_em: agora } : null;
 }
 
