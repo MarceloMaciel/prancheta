@@ -1,4 +1,5 @@
-// Detalhe da tarefa (T2.1, T2.3–T2.9, T2.12): título, quando, repetição, prazo, área e notas.
+// Detalhe da tarefa (T2.1, T2.3–T2.9, T2.12, T2.13): título, quando, repetição, prazo, área, notas
+// e a nota da última conclusão.
 // Cada campo grava ao sair dele (ou na hora, nos botões); não há botão "Salvar", a não ser no
 // editor Repetir, que monta a repetição inteira antes de gravar.
 
@@ -16,7 +17,9 @@ import {
   situacaoDaRecorrencia,
   somarDias,
   sugerirAoAdiar,
+  TAMANHO_MAXIMO_NOTA,
   type Tarefa,
+  ultimaConclusao,
   voltaEm,
 } from "@prancheta/dominio";
 import { useEffect, useState } from "react";
@@ -34,6 +37,10 @@ interface Props {
   aoEditar: (mudancas: EdicaoTarefa) => void;
   /** Sem data: hoje. Com data: "fiz ontem" (só nas que se concluem por ocorrência nova). */
   aoConcluir: (feitaEm?: DataLocal) => void;
+  /** Desfaz a conclusão de uma avulsa concluída (T2.13). */
+  aoReabrir: () => void;
+  /** Escreve a nota de uma conclusão (T2.13); texto vazio limpa. */
+  aoEscreverNota: (ocorrenciaId: string, texto: string) => void;
   aoApagar: () => void;
   aoAdiar: () => void;
   /** Resolve `true` se quebrou (e então o detalhe fecha). */
@@ -60,8 +67,12 @@ export function Detalhe(props: Props) {
   const hoje = dataLocalDe(Date.now());
   const rec = recorrenciaDaTarefa(tarefa);
   const situacao = situacaoDaRecorrencia(tarefa, dados.ocorrencias.get(tarefa.id) ?? [], hoje);
+  const ultima = ultimaConclusao(dados.ocorrencias.get(tarefa.id) ?? []);
+  const [notaConclusao, setNotaConclusao] = useState(ultima?.nota ?? "");
+  // A avulsa concluída continua abrindo no detalhe (pelo "Ver" do aviso da nota), para reabrir.
+  const concluida = tarefa.concluidaEm !== null && modoDeConclusao(tarefa) === "tarefa";
   const concluiEmOutroDia = modoDeConclusao(tarefa) === "nova_ocorrencia";
-  const adiavel = podeAdiar(tarefa);
+  const adiavel = podeAdiar(tarefa) && !concluida;
   const rotuloAdiar =
     tarefa.quando === "semana"
       ? "Adiar para a próxima semana"
@@ -77,6 +88,7 @@ export function Detalhe(props: Props) {
   useEffect(() => setTitulo(tarefa.titulo), [tarefa.titulo]);
   useEffect(() => setNotas(tarefa.notas ?? ""), [tarefa.notas]);
   useEffect(() => setPrazo(tarefa.prazo ?? ""), [tarefa.prazo]);
+  useEffect(() => setNotaConclusao(ultima?.nota ?? ""), [ultima?.nota]);
   useEffect(() => {
     if (!confirmarApagar) return;
     const t = setTimeout(() => setConfirmarApagar(false), 4000);
@@ -190,6 +202,28 @@ export function Detalhe(props: Props) {
             />
           </dd>
         </div>
+        {ultima && (
+          <div className="campo">
+            <dt>
+              <label htmlFor="detalhe-nota-conclusao">
+                {concluida ? "Nota da conclusão" : "Nota da última vez"}
+              </label>
+            </dt>
+            <dd>
+              <textarea
+                id="detalhe-nota-conclusao"
+                rows={2}
+                maxLength={TAMANHO_MAXIMO_NOTA}
+                value={notaConclusao}
+                placeholder="Como foi? O que lembrar da próxima vez?"
+                onChange={(e) => setNotaConclusao(e.target.value)}
+                onBlur={() =>
+                  notaConclusao !== (ultima.nota ?? "") && props.aoEscreverNota(ultima.id, notaConclusao)
+                }
+              />
+            </dd>
+          </div>
+        )}
       </dl>
 
       {editandoRepeticao && (
@@ -250,7 +284,7 @@ export function Detalhe(props: Props) {
         </div>
       )}
 
-      {(adiavel || concluiEmOutroDia) && outroDia === null && !sugerindo && (
+      {(adiavel || concluiEmOutroDia) && outroDia === null && !sugerindo && !concluida && (
         <div className="detalhe-acoes-secundarias">
           {adiavel && (
             <button type="button" className="botao-texto" onClick={adiar}>
@@ -273,9 +307,15 @@ export function Detalhe(props: Props) {
         >
           {confirmarApagar ? "Toque de novo para apagar" : "Apagar"}
         </button>
-        <button type="button" className="botao botao-principal" onClick={() => aoConcluir()}>
-          Concluir
-        </button>
+        {concluida ? (
+          <button type="button" className="botao botao-principal" onClick={props.aoReabrir}>
+            Reabrir
+          </button>
+        ) : (
+          <button type="button" className="botao botao-principal" onClick={() => aoConcluir()}>
+            Concluir
+          </button>
+        )}
       </div>
     </article>
   );

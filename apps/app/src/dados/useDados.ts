@@ -25,7 +25,7 @@ import { acompanharViradaDoDia } from "./virada-do-dia";
 
 export interface Dados {
   tarefas: Tarefa[];
-  /** Ocorrências das tarefas recorrentes, em qualquer estado, por tarefa (próxima data, 3/5). */
+  /** Ocorrências das tarefas, em qualquer estado, por tarefa (próxima data, 3/5, nota da conclusão). */
   ocorrencias: Map<string, Ocorrencia[]>;
   /** Todas, arquivadas incluídas, na ordem. */
   areas: Area[];

@@ -24,6 +24,7 @@ import {
   criarTarefa,
   desfazerConclusao,
   editarTarefa,
+  escreverNotaDaConclusao,
   quebrarTarefa,
 } from "./dados/tarefas";
 import { useDados } from "./dados/useDados";
@@ -76,9 +77,24 @@ export function App() {
     const feita = await agir(() => concluirTarefa(tarefa.id, feitaEm));
     if (!feita) return;
     if (detalheId === tarefa.id) setDetalheId(null);
-    avisar(`Concluída: ${tarefa.titulo}${depois ? `. ${depois}` : ""}`, {
-      rotulo: "Desfazer",
-      fazer: () => void agir(() => desfazerConclusao(tarefa.id, feita.valor)),
+    const ocorrenciaId = feita.valor;
+    // A avulsa concluída de novo reaproveita a ocorrência, com a nota que já tinha (T2.13).
+    const notaAntes = dados.ocorrencias.get(tarefa.id)?.find((o) => o.id === ocorrenciaId)?.nota ?? "";
+    setAviso({
+      id: Date.now(),
+      texto: `Concluída: ${tarefa.titulo}${depois ? `. ${depois}` : ""}`,
+      acao: { rotulo: "Desfazer", fazer: () => void agir(() => desfazerConclusao(tarefa.id, ocorrenciaId)) },
+      nota: ocorrenciaId
+        ? {
+            inicial: notaAntes,
+            salvar: async (texto) => {
+              const ok = (await agir(() => escreverNotaDaConclusao(ocorrenciaId, texto))) !== undefined;
+              if (ok && texto.trim())
+                avisar("Nota guardada", { rotulo: "Ver", fazer: () => setDetalheId(tarefa.id) });
+              return ok;
+            },
+          }
+        : undefined,
     });
   };
 
@@ -235,6 +251,10 @@ export function App() {
             aoFechar={() => setDetalheId(null)}
             aoEditar={(m) => editar(tarefaAberta.id, m)}
             aoConcluir={(feitaEm) => void concluir(tarefaAberta, feitaEm)}
+            aoReabrir={() => void agir(() => desfazerConclusao(tarefaAberta.id))}
+            aoEscreverNota={(ocorrenciaId, texto) =>
+              void agir(() => escreverNotaDaConclusao(ocorrenciaId, texto))
+            }
             aoAdiar={() => void adiar(tarefaAberta)}
             aoQuebrar={(texto) => quebrar(tarefaAberta, texto)}
             aoApagar={() =>

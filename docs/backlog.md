@@ -295,14 +295,14 @@
   - Camada: `packages/dominio`, `apps/app`
   - Notas: o teste de dois aparelhos depende da sync (Y3.4); nesta sprint, só o teste da semente com IDs fixos (já existe desde a F1.3). O teste do lembrete vale a partir da A4.4.
 
-- [ ] **T2.13** Como usuário, quero **deixar uma nota ao concluir** uma tarefa ("dentista disse para voltar em 4 meses"), para lembrar depois como foi aquela vez. *(Avaliação de 2026-12-17; arquitetura §3.8.)*
+- [~] **T2.13** Como usuário, quero **deixar uma nota ao concluir** uma tarefa ("dentista disse para voltar em 4 meses"), para lembrar depois como foi aquela vez. *(Avaliação de 2026-12-17; arquitetura §3.8.)*
   - Concluir continua sendo um toque; a nota é opcional.
   - A nota é daquela conclusão, não do item: o campo `notas` da tarefa continua sendo a descrição.
   - Desfazer a conclusão não apaga a nota; concluir de novo a mostra outra vez.
-  - [ ] migração nova (nunca mexer na 0001): coluna `nota` em `ocorrencia`
-  - [ ] toda conclusão gera uma `Ocorrencia`, inclusive a de tarefa avulsa (`referencia = 'unica'`, ID determinístico a partir da tarefa, junto do registro da T2.8 no §13); ajustar o "concluir" e o "desfazer" da T2.1
-  - [ ] operação "escrever nota da conclusão" pela camada de operações
-  - [ ] interface: o aviso "Desfazer" ganha "+ nota", que abre um campo curto; a nota aparece no detalhe da tarefa concluída
+  - [x] migração nova (nunca mexer na 0001): coluna `nota` em `ocorrencia` *(`0004_nota_ocorrencia.sql`)*
+  - [x] toda conclusão gera uma `Ocorrencia`, inclusive a de tarefa avulsa (`referencia = 'unica'`, ID determinístico a partir da tarefa, junto do registro da T2.8 no §13); ajustar o "concluir" e o "desfazer" da T2.1 *(`conclusaoAvulsa`/`desfazerConclusaoAvulsa`; tarefa e ocorrência numa transação só com `gravarJuntas`, §13)*
+  - [x] operação "escrever nota da conclusão" pela camada de operações *(`notaDaConclusao` no domínio, até 500 letras; `escreverNotaDaConclusao` no app)*
+  - [x] interface: o aviso "Desfazer" ganha "+ nota", que abre um campo curto; a nota aparece no detalhe da tarefa concluída *(o aviso não some enquanto o campo está aberto; "Nota guardada · Ver" abre o detalhe, que mostra e edita a nota e tem "Reabrir"; nas recorrentes, "Nota da última vez". Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - Camada: `packages/dominio`, `apps/app`
   - Riscos: depende do ID determinístico da ocorrência (T2.8); se a T2.8 atrasar, a T2.13 vai junto.
 

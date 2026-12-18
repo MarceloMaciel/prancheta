@@ -88,7 +88,7 @@ export async function ultimaOrdemDeTarefa(): Promise<string | null> {
   return linha?.ordem ?? null;
 }
 
-const COLUNAS_OCORRENCIA = "id, tarefa_id, referencia, concluida_em, arquivada_em, apagado_em";
+const COLUNAS_OCORRENCIA = "id, tarefa_id, referencia, concluida_em, arquivada_em, apagado_em, nota";
 
 /** A ocorrência, mesmo apagada; `undefined` se não existe. */
 export async function lerOcorrencia(id: string): Promise<Ocorrencia | undefined> {
@@ -112,20 +112,18 @@ export async function listarOcorrencias(tarefaId: string): Promise<Ocorrencia[]>
 }
 
 /**
- * Todas as ocorrências (apagadas e arquivadas incluídas) das tarefas recorrentes não apagadas,
- * agrupadas por tarefa: só as de data fixa (o que `garantirOcorrenciaAtual` precisa para saber o
- * que já existe) ou as de todos os tipos (próxima data e progresso na tela, T2.5–T2.7).
+ * Todas as ocorrências (apagadas e arquivadas incluídas) das tarefas não apagadas, agrupadas por
+ * tarefa: só as de data fixa (o que `garantirOcorrenciaAtual` precisa para saber o que já existe)
+ * ou as de todas as tarefas, avulsas incluídas (próxima data e progresso, T2.5–T2.7; nota da
+ * conclusão, T2.13).
  */
 export async function listarOcorrenciasDeRecorrentes(
   tipos: "data_fixa" | "todos",
 ): Promise<Map<string, Ocorrencia[]>> {
   const db = await abrirBanco();
-  const filtro =
-    tipos === "data_fixa"
-      ? "json_extract(t.recorrencia, '$.tipo') = 'data_fixa'"
-      : "t.recorrencia IS NOT NULL";
+  const filtro = tipos === "data_fixa" ? "json_extract(t.recorrencia, '$.tipo') = 'data_fixa'" : "1 = 1";
   const linhas = await db.select<LinhaOcorrencia[]>(
-    "SELECT o.id, o.tarefa_id, o.referencia, o.concluida_em, o.arquivada_em, o.apagado_em FROM ocorrencia o " +
+    "SELECT o.id, o.tarefa_id, o.referencia, o.concluida_em, o.arquivada_em, o.apagado_em, o.nota FROM ocorrencia o " +
       `JOIN tarefa t ON t.id = o.tarefa_id WHERE t.apagado_em IS NULL AND ${filtro}`,
   );
   const porTarefa = new Map<string, Ocorrencia[]>();

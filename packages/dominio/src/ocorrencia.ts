@@ -1,4 +1,7 @@
-// Ocorrência (arquitetura §3.2, §3.8): uma conclusão de uma tarefa recorrente.
+// Ocorrência (arquitetura §3.2, §3.8): uma conclusão de uma tarefa. Toda conclusão gera uma.
+//
+// Na tarefa avulsa (T2.13), a conclusão marca a tarefa e grava a ocorrência `unica`, com ID
+// determinístico: concluir de novo depois de desfazer reaproveita a mesma linha (e a nota dela).
 //
 // Na `apos_conclusao` (T2.6) e na `frequencia` (T2.7), cada conclusão é uma ocorrência nova, com
 // UUIDv7 e `referencia` = dia em que foi feita; a próxima data e o progresso saem da leitura.
@@ -22,7 +25,7 @@ import {
   somarDias,
   validarRecorrencia,
 } from "./recorrencia";
-import type { Tarefa } from "./tarefa";
+import type { CamposTarefa, Tarefa } from "./tarefa";
 import { type Uuid, uuidv5 } from "./uuid";
 
 export interface Ocorrencia {
@@ -36,6 +39,8 @@ export interface Ocorrencia {
   arquivadaEm: number | null;
   /** ms Unix */
   apagadoEm: number | null;
+  /** Nota daquela conclusão (T2.13); o `notas` da tarefa é a descrição do item. */
+  nota: string | null;
 }
 
 export interface LinhaOcorrencia {
@@ -45,6 +50,7 @@ export interface LinhaOcorrencia {
   concluida_em: number | null;
   arquivada_em: number | null;
   apagado_em: number | null;
+  nota: string | null;
 }
 
 export type CamposOcorrencia = Partial<Record<keyof Omit<LinhaOcorrencia, "id">, string | number | null>>;
@@ -57,6 +63,7 @@ export function ocorrenciaDaLinha(linha: LinhaOcorrencia): Ocorrencia {
     concluidaEm: linha.concluida_em,
     arquivadaEm: linha.arquivada_em,
     apagadoEm: linha.apagado_em,
+    nota: linha.nota,
   };
 }
 
@@ -116,15 +123,17 @@ export function novaConclusao(tarefa: Tarefa, dados: DadosConclusao): CamposOcor
 }
 
 /**
- * Desfazer a conclusão. Ocorrência nova (UUIDv7): apaga logicamente. Ocorrência da data (ID
- * determinístico): limpa `concluidaEm`, para a mesma linha voltar a valer. De novo: nada muda.
+ * Desfazer a conclusão. Ocorrência nova (UUIDv7): apaga logicamente. Ocorrência que o app cria
+ * sozinho (ID determinístico: a da data e a `unica`): limpa `concluidaEm`, para a mesma linha voltar
+ * a valer com a nota que tinha. De novo: nada muda. Decide pelo ID, e não pela recorrência atual
+ * da tarefa, que pode ter mudado depois da conclusão.
  */
 export function desfazerOcorrencia(
-  tarefa: Tarefa,
+  _tarefa: Tarefa,
   ocorrencia: Ocorrencia,
   agora: number,
 ): CamposOcorrencia | null {
-  if (modoDeConclusao(tarefa) === "ocorrencia_da_data") {
+  if (ocorrencia.id === idDaOcorrencia(ocorrencia.tarefaId, ocorrencia.referencia)) {
     return ocorrencia.concluidaEm === null ? null : { concluida_em: null };
   }
   return ocorrencia.apagadoEm === null ? { apagado_em: agora } : null;
@@ -229,16 +238,119 @@ export function conclusaoDataFixa(
     if (alvo === null || concluida(ocorrencias, idDaOcorrencia(tarefa.id, alvo))) return null;
   }
   const id = idDaOcorrencia(tarefa.id, alvo);
-  const existente = ocorrencias.find((o) => o.id === id);
+  return concluirNaLinha(
+    id,
+    tarefa.id,
+    alvo,
+    ocorrencias.find((o) => o.id === id),
+    agora,
+  );
+}
+
+/** Conclusão numa linha de ID determinístico: cria, ou reaproveita a que existe. */
+function concluirNaLinha(
+  id: Uuid,
+  tarefaId: Uuid,
+  referencia: string,
+  existente: Ocorrencia | undefined,
+  agora: number,
+): { criar: boolean; escrita: EscritaOcorrencia } {
   if (!existente) {
-    return {
-      criar: true,
-      escrita: { id, campos: { tarefa_id: tarefa.id, referencia: alvo, concluida_em: agora } },
-    };
+    return { criar: true, escrita: { id, campos: { tarefa_id: tarefaId, referencia, concluida_em: agora } } };
   }
-  // Só os campos que mudam: a linha pode ter sido arquivada ou desfeita antes.
+  // Só os campos que mudam: a linha pode ter sido arquivada ou desfeita antes. A nota fica.
   const campos: CamposOcorrencia = { concluida_em: agora };
   if (existente.arquivadaEm !== null) campos.arquivada_em = null;
   if (existente.apagadoEm !== null) campos.apagado_em = null;
   return { criar: false, escrita: { id, campos } };
+}
+
+// --- Tarefa avulsa (T2.13) --------------------------------------------------------------------
+
+export const REFERENCIA_UNICA = "unica";
+
+/** ID da ocorrência `unica` da tarefa avulsa. */
+export function idDaOcorrenciaUnica(tarefaId: Uuid): Uuid {
+  return idDaOcorrencia(tarefaId, REFERENCIA_UNICA);
+}
+
+/** O que gravar ao concluir ou desfazer uma tarefa avulsa: a marca na tarefa e a ocorrência. */
+export interface EscritaAvulsa {
+  tarefa: CamposTarefa | null;
+  ocorrencia: { criar: boolean; escrita: EscritaOcorrencia } | null;
+}
+
+/**
+ * Concluir uma tarefa avulsa: marca a tarefa (as listas leem `concluidaEm`) e conclui a ocorrência
+ * `unica`, criando-a ou reaproveitando a de uma conclusão desfeita. Já concluída: nada muda.
+ * `existente` é a ocorrência `unica` da tarefa, se houver.
+ */
+export function conclusaoAvulsa(
+  tarefa: Tarefa,
+  existente: Ocorrencia | undefined,
+  agora: number,
+): EscritaAvulsa {
+  if (tarefa.apagadoEm !== null) throw new ErroDominio("Essa tarefa foi apagada.");
+  if (modoDeConclusao(tarefa) !== "tarefa") throw new TypeError("essa tarefa se conclui por ocorrência");
+  const id = idDaOcorrenciaUnica(tarefa.id);
+  if (existente && existente.id !== id) throw new TypeError("não é a ocorrência única dessa tarefa");
+  const jaConcluida =
+    existente !== undefined &&
+    existente.concluidaEm !== null &&
+    existente.apagadoEm === null &&
+    existente.arquivadaEm === null;
+  return {
+    tarefa: tarefa.concluidaEm === null ? { concluida_em: agora } : null,
+    ocorrencia: jaConcluida ? null : concluirNaLinha(id, tarefa.id, REFERENCIA_UNICA, existente, agora),
+  };
+}
+
+/** Desfazer a conclusão da avulsa: limpa a marca da tarefa e a da ocorrência; a nota fica. */
+export function desfazerConclusaoAvulsa(tarefa: Tarefa, existente: Ocorrencia | undefined): EscritaAvulsa {
+  if (tarefa.apagadoEm !== null) throw new ErroDominio("Essa tarefa foi apagada.");
+  const campos = existente && desfazerOcorrencia(tarefa, existente, 0);
+  return {
+    tarefa: tarefa.concluidaEm === null ? null : { concluida_em: null },
+    ocorrencia: existente && campos ? { criar: false, escrita: { id: existente.id, campos } } : null,
+  };
+}
+
+// --- Nota de conclusão (T2.13) ----------------------------------------------------------------
+
+/** Nota curta: uma frase ou duas. O histórico (H5.7) é o lugar de textos maiores, se precisar. */
+export const TAMANHO_MAXIMO_NOTA = 500;
+
+/**
+ * Escrever (ou trocar, ou limpar) a nota de uma conclusão. Espaços nas pontas saem; vazio limpa.
+ * `null` se nada muda. Conclusão apagada (desfeita, numa recorrente) não recebe nota.
+ */
+export function notaDaConclusao(ocorrencia: Ocorrencia, texto: string): CamposOcorrencia | null {
+  if (ocorrencia.apagadoEm !== null) throw new ErroDominio("Essa conclusão foi desfeita.");
+  const nota = texto.trim() || null;
+  if (nota !== null && nota.length > TAMANHO_MAXIMO_NOTA) {
+    throw new ErroDominio(`A nota pode ter até ${TAMANHO_MAXIMO_NOTA} letras.`);
+  }
+  return nota === ocorrencia.nota ? null : { nota };
+}
+
+/**
+ * A conclusão mais recente que vale (concluída, não apagada): a do dia mais recente em que foi
+ * feita, ou a `unica` da avulsa. Empate no dia: a registrada por último. `null` se nunca foi feita.
+ */
+export function ultimaConclusao(ocorrencias: readonly Ocorrencia[]): Ocorrencia | null {
+  let ultima: Ocorrencia | null = null;
+  for (const o of ocorrencias) {
+    if (o.concluidaEm === null || o.apagadoEm !== null) continue;
+    if (!ehDataLocal(o.referencia) && o.referencia !== REFERENCIA_UNICA) continue;
+    const dia = ehDataLocal(o.referencia) ? o.referencia : "";
+    const diaUltima = ultima && ehDataLocal(ultima.referencia) ? ultima.referencia : "";
+    if (
+      ultima === null ||
+      dia > diaUltima ||
+      (dia === diaUltima && o.concluidaEm > (ultima.concluidaEm ?? 0))
+    ) {
+      ultima = o;
+    }
+  }
+  return ultima;
 }

@@ -36,6 +36,7 @@ const feita = (referencia: string, mudar: Partial<Ocorrencia> = {}): Ocorrencia 
   concluidaEm: 1,
   arquivadaEm: null,
   apagadoEm: null,
+  nota: null,
   ...mudar,
 });
 

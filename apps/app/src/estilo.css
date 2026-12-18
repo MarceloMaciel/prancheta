@@ -881,6 +881,15 @@ h2.rotulo {
   overflow-wrap: anywhere;
 }
 
+.aviso-nota {
+  padding-left: var(--espaco-2);
+}
+
+.aviso-nota .campo-texto {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (min-width: 768px) {
   .aviso-lugar {
     bottom: calc(var(--espaco-12) * 2);

@@ -35,6 +35,12 @@ pub fn migracoes() -> Vec<Migration> {
             sql: include_str!("../../../../packages/dominio/sql/0003_adiada_ate.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "nota_ocorrencia",
+            sql: include_str!("../../../../packages/dominio/sql/0004_nota_ocorrencia.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

@@ -31,6 +31,7 @@ const feita = (referencia: string): Ocorrencia => ({
   concluidaEm: 1,
   arquivadaEm: null,
   apagadoEm: null,
+  nota: null,
 });
 
 describe("textoDepoisDeConcluir", () => {

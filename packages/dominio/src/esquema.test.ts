@@ -174,3 +174,26 @@ describe("migração 0003 (adiar, T2.9)", () => {
     expect(ler().adiada_ate).toBe("2026-12-18");
   });
 });
+
+describe("migração 0004 (nota de conclusão, T2.13)", () => {
+  const SQL_V2 = readFileSync(new URL("../sql/0002_preferencia_local.sql", import.meta.url), "utf8");
+  const SQL_V3 = readFileSync(new URL("../sql/0003_adiada_ate.sql", import.meta.url), "utf8");
+  const SQL_V4 = readFileSync(new URL("../sql/0004_nota_ocorrencia.sql", import.meta.url), "utf8");
+
+  it("acrescenta nota à ocorrência, opcional, sem mexer nas linhas que já existem", () => {
+    db.exec(SQL_V2);
+    db.exec(SQL_V3);
+    inserir("tarefa", tarefa());
+    inserir("ocorrencia", {
+      id: "0193a1b2-0000-7000-8000-0000000000bb",
+      tarefa_id: tarefa().id,
+      referencia: "unica",
+    });
+    db.exec(SQL_V4);
+    expect(colunas("ocorrencia").find((c) => c.name === "nota")).toMatchObject({ notnull: 0 });
+    const ler = () => db.prepare("SELECT nota FROM ocorrencia").get() as { nota: string | null };
+    expect(ler().nota).toBeNull();
+    db.prepare("UPDATE ocorrencia SET nota = ?").run("voltar em 4 meses");
+    expect(ler().nota).toBe("voltar em 4 meses");
+  });
+});

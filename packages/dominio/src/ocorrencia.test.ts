@@ -4,16 +4,23 @@ import { AREA_PESSOAL_ID, ESPACO_PADRAO_ID } from "./esquema";
 import {
   type AjusteOcorrencias,
   concluiPorOcorrencia,
+  conclusaoAvulsa,
   conclusaoDataFixa,
+  desfazerConclusaoAvulsa,
   desfazerOcorrencia,
   diasFeitos,
   garantirOcorrenciaAtual,
   idDaOcorrencia,
+  idDaOcorrenciaUnica,
   modoDeConclusao,
+  notaDaConclusao,
   novaConclusao,
   type Ocorrencia,
   ocorrenciaDaLinha,
+  REFERENCIA_UNICA,
   recorrenciaDaTarefa,
+  TAMANHO_MAXIMO_NOTA,
+  ultimaConclusao,
   ultimaVez,
 } from "./ocorrencia";
 import { periodoDe, progressoFrequencia, proximaAposConclusao, somarIntervalo } from "./recorrencia";
@@ -53,6 +60,7 @@ const ocorrencia = (referencia: string, mudar: Partial<Ocorrencia> = {}): Ocorre
   concluidaEm: AGORA,
   arquivadaEm: null,
   apagadoEm: null,
+  nota: null,
   ...mudar,
 });
 
@@ -179,6 +187,7 @@ describe("ocorrenciaDaLinha", () => {
         concluida_em: AGORA,
         arquivada_em: null,
         apagado_em: null,
+        nota: "voltar em 4 meses",
       }),
     ).toEqual({
       id: "x",
@@ -187,6 +196,7 @@ describe("ocorrenciaDaLinha", () => {
       concluidaEm: AGORA,
       arquivadaEm: null,
       apagadoEm: null,
+      nota: "voltar em 4 meses",
     });
   });
 });
@@ -256,6 +266,7 @@ describe("garantirOcorrenciaAtual (T2.8)", () => {
         concluidaEm: null,
         arquivadaEm: null,
         apagadoEm: null,
+        nota: null,
       });
     }
     return nova;
@@ -388,5 +399,115 @@ describe("conclusaoDataFixa", () => {
     expect(() => novaConclusao(conta, { feitaEm: "2026-12-12", hoje: "2026-12-12", agora: AGORA })).toThrow(
       TypeError,
     );
+  });
+});
+
+describe("conclusão da tarefa avulsa (T2.13)", () => {
+  const avulsa = tarefa({ titulo: "Marcar o dentista", recorrencia: null });
+  const idUnica = idDaOcorrenciaUnica(avulsa.id);
+
+  /** A ocorrência como ficaria no banco depois da escrita. */
+  function gravada(
+    antes: Ocorrencia | undefined,
+    r: ReturnType<typeof conclusaoAvulsa>,
+  ): Ocorrencia | undefined {
+    if (!r.ocorrencia) return antes;
+    const c = r.ocorrencia.escrita.campos;
+    const base: Ocorrencia = antes ?? {
+      ...ocorrencia(REFERENCIA_UNICA, { id: r.ocorrencia.escrita.id }),
+      concluidaEm: null,
+    };
+    return {
+      ...base,
+      ...("concluida_em" in c ? { concluidaEm: c.concluida_em as number | null } : {}),
+      ...("apagado_em" in c ? { apagadoEm: c.apagado_em as number | null } : {}),
+      ...("arquivada_em" in c ? { arquivadaEm: c.arquivada_em as number | null } : {}),
+    };
+  }
+
+  it("a primeira conclusão marca a tarefa e cria a ocorrência única, com ID determinístico", () => {
+    const r = conclusaoAvulsa(avulsa, undefined, AGORA);
+    expect(r.tarefa).toEqual({ concluida_em: AGORA });
+    expect(r.ocorrencia).toEqual({
+      criar: true,
+      escrita: { id: idUnica, campos: { tarefa_id: avulsa.id, referencia: "unica", concluida_em: AGORA } },
+    });
+    expect(idUnica).toBe(idDaOcorrencia(avulsa.id, "unica"));
+  });
+
+  it("já concluída: nada muda", () => {
+    const feita = ocorrencia(REFERENCIA_UNICA, { id: idUnica });
+    expect(conclusaoAvulsa({ ...avulsa, concluidaEm: AGORA }, feita, AGORA + 1)).toEqual({
+      tarefa: null,
+      ocorrencia: null,
+    });
+  });
+
+  it("desfazer não apaga a nota; concluir de novo reaproveita a mesma linha, com a nota", () => {
+    const comNota = ocorrencia(REFERENCIA_UNICA, { id: idUnica, nota: "voltar em 4 meses" });
+    const concluida = { ...avulsa, concluidaEm: AGORA };
+    const desfeita = desfazerConclusaoAvulsa(concluida, comNota);
+    expect(desfeita).toEqual({
+      tarefa: { concluida_em: null },
+      ocorrencia: { criar: false, escrita: { id: idUnica, campos: { concluida_em: null } } },
+    });
+    const depoisDeDesfazer = { ...comNota, concluidaEm: null };
+    const r = conclusaoAvulsa(avulsa, depoisDeDesfazer, AGORA + 10);
+    expect(r.ocorrencia).toEqual({
+      criar: false,
+      escrita: { id: idUnica, campos: { concluida_em: AGORA + 10 } },
+    });
+    expect(gravada(depoisDeDesfazer, r)?.nota).toBe("voltar em 4 meses");
+  });
+
+  it("tarefa concluída antes da T2.13 (sem ocorrência): desfazer só limpa a tarefa", () => {
+    expect(desfazerConclusaoAvulsa({ ...avulsa, concluidaEm: AGORA }, undefined)).toEqual({
+      tarefa: { concluida_em: null },
+      ocorrencia: null,
+    });
+  });
+
+  it("recorrente não se conclui como avulsa; apagada é recusada", () => {
+    expect(() => conclusaoAvulsa(tarefa(), undefined, AGORA)).toThrow(TypeError);
+    expect(() => conclusaoAvulsa({ ...avulsa, apagadoEm: AGORA }, undefined, AGORA)).toThrow(ErroDominio);
+  });
+
+  it("desfazer decide pelo ID: a única volta a valer mesmo se a tarefa virou recorrente", () => {
+    const unica = ocorrencia(REFERENCIA_UNICA, { id: idUnica });
+    expect(desfazerOcorrencia(tarefa(), unica, AGORA)).toEqual({ concluida_em: null });
+  });
+});
+
+describe("notaDaConclusao (T2.13)", () => {
+  const feita = ocorrencia("2026-12-17");
+
+  it("grava sem espaços nas pontas; vazio limpa; igual não muda nada", () => {
+    expect(notaDaConclusao(feita, "  voltar em 4 meses \n")).toEqual({ nota: "voltar em 4 meses" });
+    expect(notaDaConclusao({ ...feita, nota: "x" }, "   ")).toEqual({ nota: null });
+    expect(notaDaConclusao({ ...feita, nota: "x" }, "x")).toBeNull();
+    expect(notaDaConclusao(feita, "")).toBeNull();
+  });
+
+  it("nota longa demais e conclusão desfeita são recusadas", () => {
+    expect(() => notaDaConclusao(feita, "a".repeat(TAMANHO_MAXIMO_NOTA + 1))).toThrow(ErroDominio);
+    expect(notaDaConclusao(feita, "a".repeat(TAMANHO_MAXIMO_NOTA))).not.toBeNull();
+    expect(() => notaDaConclusao({ ...feita, apagadoEm: AGORA }, "oi")).toThrow(ErroDominio);
+  });
+});
+
+describe("ultimaConclusao (T2.13)", () => {
+  it("a do dia mais recente em que foi feita; empate fica com a registrada por último", () => {
+    const marco = ocorrencia("2026-03-02");
+    const dez = ocorrencia("2026-12-01", { concluidaEm: AGORA });
+    const dezDepois = ocorrencia("2026-12-01", { concluidaEm: AGORA + 5 });
+    expect(ultimaConclusao([marco, dezDepois, dez])).toBe(dezDepois);
+  });
+
+  it("ignora desfeitas, pendentes e períodos; acha a única da avulsa", () => {
+    const desfeita = ocorrencia("2026-12-10", { apagadoEm: AGORA });
+    const pendente = ocorrencia("2026-12-11", { concluidaEm: null });
+    expect(ultimaConclusao([desfeita, pendente, ocorrencia("2026-W50")])).toBeNull();
+    const unica = ocorrencia(REFERENCIA_UNICA);
+    expect(ultimaConclusao([unica])).toBe(unica);
   });
 });

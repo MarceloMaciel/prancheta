@@ -59,10 +59,10 @@ let fila: Promise<unknown> = Promise.resolve();
  * da ordem do HLC: o lote de HLC menor perde o LWW para o maior e afeta 0 linhas, o que pareceria
  * "item não encontrado". Com a fila, a ordem do log é a ordem do HLC.
  */
-function gravar(montar: (ctx: ContextoEscrita) => ComandoSql[]): Promise<number[]> {
+function gravar(montar: (ctx: ContextoEscrita, outroHlc: () => HlcTexto) => ComandoSql[]): Promise<number[]> {
   const vez = fila.then(async () => {
     const { aparelhoId, relogio } = await iniciar();
-    return executarLote(montar({ hlc: relogio.gerar(), aparelhoId, novoId: uuidv7 }));
+    return executarLote(montar({ hlc: relogio.gerar(), aparelhoId, novoId: uuidv7 }, () => relogio.gerar()));
   });
   fila = vez.catch(() => undefined);
   return vez;
@@ -84,6 +84,43 @@ export async function escrever(entidade: string, id: string, mudancas: Mudancas)
   if (linhas.every((n, i) => i % 2 === 1 || n === 0)) {
     throw new Error(`${entidade} ${id} não encontrado`);
   }
+}
+
+/** Uma escrita de `gravarJuntas`: criar (com o ID dado) ou alterar um item. */
+export interface Escrita {
+  tipo: "criar" | "alterar";
+  entidade: string;
+  id: string;
+  campos: Mudancas;
+}
+
+/**
+ * Grava várias escritas numa transação só (concluir a avulsa marca a tarefa e a ocorrência, T2.13):
+ * ou todas entram, ou nenhuma. Cada uma ganha o seu HLC, na ordem da lista.
+ */
+export async function gravarJuntas(escritas: readonly Escrita[]): Promise<void> {
+  if (escritas.length === 0) return;
+  const tamanhos: number[] = [];
+  const linhas = await gravar((ctx, outroHlc) =>
+    escritas.flatMap((e, i) => {
+      const daVez = i === 0 ? ctx : { ...ctx, hlc: outroHlc() };
+      const lote =
+        e.tipo === "criar"
+          ? montarLoteCriacao(e.entidade, e.id, e.campos, daVez)
+          : montarLoteAlteracao(e.entidade, e.id, e.campos, daVez);
+      tamanhos.push(lote.length);
+      return lote;
+    }),
+  );
+  // Mesma conferência de `escrever`, por alteração: 0 linhas nos UPDATEs = item não existe.
+  let inicio = 0;
+  escritas.forEach((e, i) => {
+    const daVez = linhas.slice(inicio, inicio + (tamanhos[i] ?? 0));
+    inicio += tamanhos[i] ?? 0;
+    if (e.tipo === "alterar" && daVez.every((n, j) => j % 2 === 1 || n === 0)) {
+      throw new Error(`${e.entidade} ${e.id} não encontrado`);
+    }
+  });
 }
 
 /**

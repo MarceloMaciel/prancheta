@@ -5,24 +5,27 @@ import {
   adiamento,
   apagamento,
   type CamposTarefa,
-  desfazerConclusao as camposDesfazerConclusao,
   chaveEntre,
-  conclusao,
+  conclusaoAvulsa,
   conclusaoDataFixa,
   type DataLocal,
   dataLocalDe,
+  desfazerConclusaoAvulsa,
   desfazerOcorrencia,
   type EdicaoTarefa,
   ErroDominio,
+  type EscritaAvulsa,
   edicao,
+  idDaOcorrenciaUnica,
   modoDeConclusao,
+  notaDaConclusao,
   novaConclusao,
   novaTarefa,
   partesDaQuebra,
   type Quando,
   type Tarefa,
 } from "@prancheta/dominio";
-import { criar, escrever } from "./escrita";
+import { criar, type Escrita, escrever, gravarJuntas } from "./escrita";
 import {
   lerAreaPadrao,
   lerOcorrencia,
@@ -62,13 +65,24 @@ async function lerExistente(id: string): Promise<Tarefa> {
   return tarefa;
 }
 
+/** As escritas da avulsa (tarefa e ocorrência `unica`), numa transação só. */
+function gravarAvulsa(tarefaId: string, r: EscritaAvulsa): Promise<void> {
+  const escritas: Escrita[] = [];
+  if (r.tarefa) escritas.push({ tipo: "alterar", entidade: "tarefa", id: tarefaId, campos: r.tarefa });
+  if (r.ocorrencia) {
+    const { id, campos } = r.ocorrencia.escrita;
+    escritas.push({ tipo: r.ocorrencia.criar ? "criar" : "alterar", entidade: "ocorrencia", id, campos });
+  }
+  return gravarJuntas(escritas);
+}
+
 /**
- * Conclui a tarefa e devolve o ID da ocorrência gravada, para o "Desfazer" (ou `null` se a
- * conclusão marcou a própria tarefa, ou se não havia o que concluir).
+ * Conclui a tarefa e devolve o ID da ocorrência da conclusão, para o "Desfazer" e o "+ nota"
+ * (ou `null` se não havia o que concluir). Toda conclusão gera uma ocorrência (T2.13, §3.8).
  * - Após conclusão (T2.6) e frequência (T2.7): ocorrência nova com o dia em que foi feita
  *   (`feitaEm`, hoje se não vier).
  * - Data fixa (T2.8): conclui a ocorrência atual, ou adianta a próxima se a atual já foi feita.
- * - Avulsa: marca a tarefa.
+ * - Avulsa: marca a tarefa e conclui a ocorrência `unica`, juntas.
  */
 export async function concluirTarefa(id: string, feitaEm?: DataLocal): Promise<string | null> {
   const tarefa = await lerExistente(id);
@@ -87,19 +101,35 @@ export async function concluirTarefa(id: string, feitaEm?: DataLocal): Promise<s
       return ocorrenciaId;
     }
     case "tarefa": {
-      const campos = conclusao(tarefa, agora);
-      if (campos) await escrever("tarefa", id, campos);
-      return null;
+      const unicaId = idDaOcorrenciaUnica(id);
+      const r = conclusaoAvulsa(tarefa, await lerOcorrencia(unicaId), agora);
+      await gravarAvulsa(id, r);
+      return r.tarefa || r.ocorrencia ? unicaId : null;
     }
   }
 }
 
-/** Desfaz a conclusão: a ocorrência devolvida por `concluirTarefa`, ou a marca da tarefa. */
+/**
+ * Desfaz a conclusão: a ocorrência devolvida por `concluirTarefa`. Na avulsa (ou sem ocorrência),
+ * limpa a marca da tarefa e a da ocorrência `unica`; a nota fica, para voltar se concluir de novo.
+ */
 export async function desfazerConclusao(id: string, ocorrenciaId?: string | null): Promise<void> {
-  if (!ocorrenciaId) return aplicar(id, camposDesfazerConclusao);
+  const unicaId = idDaOcorrenciaUnica(id);
+  if (!ocorrenciaId || ocorrenciaId === unicaId) {
+    const tarefa = await lerExistente(id);
+    return gravarAvulsa(id, desfazerConclusaoAvulsa(tarefa, await lerOcorrencia(unicaId)));
+  }
   const [tarefa, ocorrencia] = await Promise.all([lerExistente(id), lerOcorrencia(ocorrenciaId)]);
   if (!ocorrencia || ocorrencia.tarefaId !== id) throw new ErroDominio("Essa conclusão não existe mais.");
   const campos = desfazerOcorrencia(tarefa, ocorrencia, Date.now());
+  if (campos) await escrever("ocorrencia", ocorrenciaId, campos);
+}
+
+/** Escreve, troca ou limpa (texto vazio) a nota de uma conclusão (T2.13). */
+export async function escreverNotaDaConclusao(ocorrenciaId: string, texto: string): Promise<void> {
+  const ocorrencia = await lerOcorrencia(ocorrenciaId);
+  if (!ocorrencia) throw new ErroDominio("Essa conclusão não existe mais.");
+  const campos = notaDaConclusao(ocorrencia, texto);
   if (campos) await escrever("ocorrencia", ocorrenciaId, campos);
 }
 

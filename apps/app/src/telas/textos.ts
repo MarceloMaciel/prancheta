@@ -90,6 +90,7 @@ export function textoDepoisDeConcluir(
     concluidaEm: 1,
     arquivadaEm: null,
     apagadoEm: null,
+    nota: null,
   };
   const depois = situacaoDaRecorrencia(tarefa, [...ocorrencias, nova], hoje);
   if (depois?.tipo === "apos_conclusao" && depois.proxima) return `Próxima: ${quando(depois.proxima)}`;
