@@ -2,7 +2,7 @@
 
 > Documento vivo. Toda decisão relevante entra aqui, com o motivo. Quando uma decisão mudar, atualize a seção e registre no [Registro de decisões](#13-registro-de-decisões).
 >
-> Última atualização: 2026-12-13
+> Última atualização: 2026-12-17
 
 ---
 
@@ -18,6 +18,8 @@ Prancheta é um app pessoal de organização para **pessoas que têm dificuldade
 
 A porta de entrada do app é a tela **Hoje**, que junta os eventos do dia, as tarefas escolhidas para hoje e as recorrências do dia.
 
+**Hábitos** e **Lembretes** também têm tela própria, mas **não são módulos com entidade nova**: são visões sobre tarefas recorrentes (§3.6 e §3.7). Assim cada coisa que a pessoa registra mora num lugar só.
+
 O mesmo app serve para a vida pessoal e para o trabalho. Tudo (tarefas, eventos, páginas) pertence a uma **Área**, como Pessoal ou Trabalho, e **todas as telas têm um filtro de área**: ver tudo, só o pessoal ou só o trabalho (ver §3.5).
 
 ### Princípios (critério de desempate para qualquer decisão)
@@ -30,7 +32,7 @@ O mesmo app serve para a vida pessoal e para o trabalho. Tudo (tarefas, eventos,
 
 ### Fora de escopo do MVP
 
-Diagramas e mapas mentais, escrita no Google/Outlook Calendar, iOS e macOS, colaboração entre pessoas, distribuição em loja, sync pela internet sem nuvem.
+Diagramas e mapas mentais, escrita no Google/Outlook Calendar, iOS e macOS, colaboração entre pessoas, distribuição em loja, sync pela internet sem nuvem, widgets e janela compacta (§7.1), painel de estatísticas (§3.8).
 
 ---
 
@@ -68,16 +70,17 @@ Diagramas e mapas mentais, escrita no Google/Outlook Calendar, iOS e macOS, cola
 Espaco        id, nome, provedores[]                 -- onde os dados ficam (ver §5.5)
 Area          id, nome, cor, icone?, apelidos[], ordem, arquivadaEm?  -- ex.: Pessoal, Trabalho (ver §3.5)
 Configuracao  id (fixo, linha única), areaPadraoId         -- preferências que valem em todos os aparelhos
-Tarefa        id, espacoId, areaId, titulo, notas?, quando (hoje|semana|algum_dia|null),
-              prazo?, horarioAgendado?, recorrencia?, lembretes[], tags[],
-              concluidaEm?, adiamentos, ordem
-Ocorrencia    id, tarefaId, referencia (data|periodo), concluidaEm?, arquivadaEm?
+Tarefa        id, espacoId, areaId, tipo (tarefa|lembrete), titulo, notas?,
+              quando (hoje|semana|algum_dia|null), prazo?, horarioAgendado?, recorrencia?,
+              lembretes[], tags[], concluidaEm?, adiamentos, ordem
+Ocorrencia    id, tarefaId, referencia (unica|data|data-hora|periodo), concluidaEm?, arquivadaEm?,
+              nota?, eventoOrigem? ({eventoId, inicio})   -- uma por conclusão (§3.8)
 Evento        id, espacoId, areaId, titulo, inicio, fim, diaInteiro, local?, notas?,
               recorrencia?, lembretes[], origem (local|ical:<fonte>)
 Pagina        id, espacoId, areaId, paiId?, titulo, ordem    -- na subpágina, igual ao da raiz
 Bloco         id, paginaId, tipo (paragrafo|titulo|checklist|lista|...), conteudo, ordem
 Vinculo       id, origem(tipo,id), destino(tipo,id)  -- nota↔tarefa↔evento
-Anexo         id, dono(tipo,id), nome, mime, tamanho, hash, provedorId
+Anexo         id, dono(tipo,id), nome, mime, tamanho, hash, provedorId  -- arquivo no aparelho (§5.6)
 FonteCalendario id, nome, tipo (ical), urlSecretaRef (no keystore), cor, areaId, ultimaLeitura
 ```
 
@@ -97,6 +100,8 @@ Regras transversais:
 | `frequencia` | Louça 5x/semana | Meta por período; o Hoje mostra o progresso (3/5) |
 
 **Regra anti-culpa:** recorrência perdida **não acumula**. Ao virar o dia ou o período, as ocorrências não feitas são arquivadas em silêncio (`arquivadaEm`). Só aparece a ocorrência atual.
+
+**Extensões da `data_fixa` para os lembretes (§3.7):** a recorrência pode ter **término** (por número de vezes ou por data, como COUNT/UNTIL do RRULE) e **vários horários no dia** (lista de horários ou intervalo em horas, como "de 8 em 8 horas"). A ocorrência de um horário usa `referencia` com data e hora (`2026-12-17T08:00`). O formato JSON da recorrência já nasce com espaço para esses campos (T2.5), mas eles só são implementados na A4.8.
 
 ### 3.4 Adiar sem culpa
 
@@ -153,6 +158,51 @@ A **Área** é o agrupador maior do app: separa as frentes da vida da pessoa. O 
 
 **Cor:** cada área tem uma cor, tirada de uma lista fechada de tokens semânticos (`cor.area.1`…`cor.area.N`) que funciona nos 3 temas, claro e escuro. Nunca vermelho (invariante 6). A cor nunca é o único sinal: vem com nome ou ícone.
 
+### 3.6 Hábitos: uma tela, não uma entidade
+
+**Hábito é uma tarefa recorrente** do tipo `apos_conclusao` ou `frequencia`. Não existe tabela nem tipo "hábito": a tela **Hábitos** é uma visão sobre essas tarefas. A `data_fixa` (conta de luz) fica fora, porque é obrigação, não hábito.
+
+| Tipo | O que a tela mostra | Exemplo |
+|---|---|---|
+| `apos_conclusao` | Ciclo, última vez e quanto falta ou quanto passou do ciclo | "Ir ao dentista · a cada 6 meses · última vez em 9 jun · passou 8 dias do ciclo" |
+| `frequencia` | Progresso no período e total do ano | "Academia · 2/3 nesta semana · 94 vezes em 2026" |
+
+- **A conta** é feita na leitura, sem campo novo: próxima = última conclusão (a `Ocorrencia` concluída mais recente) + intervalo; passou = hoje − próxima.
+- **Texto e cor sem culpa** (invariante 6): nada de vermelho nem de "atrasado". "Passou 8 dias do ciclo" usa `cor.atraso-suave`. O total do ano é para celebrar, não para cobrar: a tela mostra o que foi feito, nunca o que faltou.
+- **Registrar com data passada:** concluir pode informar a data ("fui ao dentista em março"). Sem isso, todo hábito começa sem "última vez".
+- **Todas as tarefas `apos_conclusao` e `frequencia` aparecem** na tela. Um campo para esconder alguma (`acompanhar`) só entra se o uso real pedir.
+
+**Compromisso ligado a um hábito:** "Dentista 14h" e "Academia seg/qua/sex 7h" são Eventos, mas o hábito é a Tarefa. A ligação usa a entidade `Vinculo` (evento ↔ tarefa).
+
+- Depois que um evento ligado termina, o Hoje mostra um cartão gentil: "Foi à academia?". O "sim" **conclui o hábito** com a data do evento e grava `eventoOrigem` (evento e início da instância) na `Ocorrencia`. É assim que um compromisso é "concluído": a conclusão mora no hábito, e o `Evento` não ganha campo novo.
+- Num evento recorrente, cada instância é perguntada uma vez; `eventoOrigem` impede perguntar de novo a mesma instância.
+- O "não" só esconde o cartão naquele aparelho (preferência local) e não grava nada.
+- O cartão aparece só para eventos que terminaram nas últimas 24 h, para nunca virar uma fila de pendências.
+- Compromisso **sem** hábito ligado continua sem conclusão. Isso pode mudar depois do uso real.
+
+### 3.7 Lembretes de tratamento: tarefa com `tipo = lembrete`
+
+"Estou tomando um antibiótico por 7 dias, de 8 em 8 horas" é uma tarefa recorrente `data_fixa` com **vários horários no dia** e **término** (§3.3). Não é entidade nova: é uma `Tarefa` com `tipo = lembrete`.
+
+- **Onde aparece:** na seção **Lembretes** e no Hoje (as doses do dia). **Não aparece** nas listas de Tarefas (Hoje / Esta semana / Algum dia, Caixa de entrada), para não poluir.
+- **Criar fácil:** um assistente ("o quê, de quantas em quantas horas ou em quais horários, por quantos dias") e o parser de captura ("amoxicilina de 8 em 8 horas por 7 dias", §4.2) geram a mesma tarefa.
+- **Cada dose é uma ocorrência**, com `referencia` de data e hora. Tocar na notificação abre o app direto na dose, com o botão "Tomei".
+- **Anti-culpa** (invariante 6): dose perdida é arquivada em silêncio, como qualquer recorrência, e o app não insiste até confirmar (a notificação é comum, §7). O histórico mostra o que foi tomado ("19 de 21 doses"), sem destacar o que faltou.
+- **Ao terminar** o período, o lembrete sai da seção sozinho e fica no histórico.
+- **"Tomei" direto na notificação**, sem abrir o app, fica no pós-MVP: depende de gravar fora da camada TS (ponto aberto em §7.1).
+
+### 3.8 Nota de conclusão e histórico
+
+**Toda conclusão gera uma `Ocorrencia`**, inclusive a de tarefa avulsa (`referencia = 'unica'`, com ID determinístico a partir da tarefa; concluir de novo depois de desfazer reaproveita a mesma linha). Assim o histórico tem um formato só para tarefa avulsa, recorrente, hábito e lembrete.
+
+- Na `frequencia`, cada conclusão do período é uma ocorrência (3/5 = três concluídas no período). Como várias ocorrências no mesmo período convivem com o ID determinístico por `tarefaId + referencia` (T2.8) fica para decidir na T2.7/T2.8.
+
+- **Nota de conclusão:** campo `nota` na `Ocorrencia`. É a nota **daquela vez** ("dentista disse para voltar em 4 meses"); o `notas` da Tarefa continua sendo a descrição do item.
+- **Concluir continua sendo um toque.** A nota é opcional: o aviso "Desfazer" ganha um "+ nota", e a nota também pode ser escrita depois no histórico.
+- **Anexo pequeno** na conclusão: `Anexo` com dono `ocorrencia`, guardado no aparelho (§5.6). Chega depois da infraestrutura de anexos (N6.6).
+- **Histórico por item:** lista das conclusões com data, intervalo desde a anterior, nota e anexos. Serve aos hábitos ("como foi da última vez") e aos lembretes.
+- **Painel ao longo do tempo** (mapa de calor, totais por hábito) e **padrões** ("você costuma ir à academia terça e quinta") ficam no pós-MVP. Os dados já existem nas ocorrências. A mesma regra vale: mostrar o que foi feito, nunca o que faltou. Gráficos em SVG próprio, sem dependência nova.
+
 ---
 
 ## 4. Captura rápida e voz
@@ -181,6 +231,8 @@ Exemplos que o parser precisa entender:
 - "lavar louça cinco vezes por semana" → Tarefa `frequencia`
 - "comprar pão amanhã" → Tarefa com `quando`=amanhã
 - "me lembra de ligar pra mãe às 19h" → Tarefa com lembrete às 19h
+- "amoxicilina de 8 em 8 horas por 7 dias" → Lembrete de tratamento (§3.7): diário, 3 horários, termina em 7 dias
+- "tomar vitamina às 8h e às 20h por 30 dias" → Lembrete de tratamento com dois horários fixos
 
 ### 4.3 Decisões
 
@@ -265,6 +317,18 @@ Sem descoberta automática (mDNS) e sem sync em segundo plano no MVP.
 - **Anexos** podem ir para um provedor diferente do provedor dos dados. Texto ocupa poucos MB; anexos ocupam espaço.
 - **No MVP:** a tabela `espaco.provedores` e a interface existem, com um espaço padrão. A interface de usuário para múltiplos espaços fica para depois.
 
+### 5.6 Anexos: no aparelho primeiro, na nuvem se a pessoa quiser
+
+Anexos seguem o local-first: o arquivo **mora no aparelho** em que foi anexado, e a nuvem é opcional.
+
+- **Guardar:** o arquivo vai para a pasta de dados do app, com o nome igual ao `hash` do conteúdo. A linha `anexo` (nome, mime, tamanho, hash) passa pela camada de operações como qualquer dado; o arquivo não.
+- **Sem sync configurada,** o anexo existe só naquele aparelho, e funciona assim para sempre. `provedorId` fica `local`.
+- **Com sync** (Google Drive; OneDrive no pós-MVP), o arquivo sobe **criptografado** (E2E, como os logs) para `<espaco>/anexos/<aparelhoId>/<hash>.bin`. A pasta é do aparelho que anexou, para nenhum aparelho escrever arquivo de outro (invariante 3). Os anexos podem ir para um provedor diferente do dos dados (§5.5).
+- **Nos outros aparelhos,** a linha chega pela sync e o arquivo é baixado quando a pessoa abre o anexo (ou antes, com Wi-Fi). Enquanto não chega, aparece um marcador com nome e tamanho, nunca um erro.
+- **Sync pela LAN** (§5.4) também leva os arquivos, pelo mesmo canal.
+- **Limite** para anexo de conclusão (§3.8): pequeno, a definir na história (proposta: 10 MB por arquivo). Imagens podem ser reduzidas ao anexar.
+- **Apagar** é lógico na linha (invariante 2); o arquivo local e o da nuvem são removidos depois, pelo aparelho dono, na compactação.
+
 ---
 
 ## 6. Segurança e privacidade
@@ -304,7 +368,20 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 
 **Fonte única:** o agendamento de alarmes é recalculado a partir do banco (idempotente) após sync, boot e alterações.
 
+**Lembretes de tratamento** (§3.7) geram vários alarmes por dia. O agendamento continua idempotente a partir do banco (invariante 8), mas agenda só uma janela próxima (ex.: as próximas 48 h) e completa ao abrir o app, no boot e a cada disparo. Tocar na notificação de uma dose abre o app nela, com "Tomei".
+
 **Lembrete que venceu com o aparelho fora do ar** (reinício lento, atualização do sistema, bateria acabou): ao religar, o boot receiver avisa **sem precisar abrir o app**, com uma notificação simples "Era para 14h05", sem vermelho nem tom de cobrança. Vários vencidos viram **uma** notificação só ("3 lembretes enquanto o celular estava desligado"), e de uma recorrência só vale a ocorrência mais recente (invariante 6). O `BOOT_COMPLETED` só chega após o primeiro desbloqueio; tratar `LOCKED_BOOT_COMPLETED` com `directBootAware` para não depender disso.
+
+### 7.1 Widgets e janela compacta (pós-MVP, baixa prioridade)
+
+| Plataforma | O quê | Como |
+|---|---|---|
+| Android | Widget **só de leitura** com o resumo do dia (eventos, tarefas de hoje, doses, hábitos) | Kotlin lê o SQLite direto, só leitura. Tocar no widget abre o app. O app pede atualização do widget depois de cada escrita e de cada sync |
+| Windows e Linux | **Janela compacta** aberta pela bandeja, com o mesmo resumo | Janela Tauri pequena, com o mesmo React. Ali dá para concluir, porque a escrita passa pela camada de operações de sempre |
+
+- **Widget nativo do Windows 11 descartado:** exige app empacotado em MSIX e o Windows App SDK, fora da stack.
+- O widget respeita o filtro de área do aparelho e não registra conteúdo do usuário em log (invariante 4).
+- **Ponto aberto: gravar fora do app.** Concluir pelo widget Android ou "Tomei" direto na notificação exigiria gravar em Kotlin, longe da camada de operações em TS (invariante 1). A proposta é uma **fila de ações nativas**: o Kotlin anota a ação ("concluir X às 14h05") e mostra o item como feito, e a camada TS a aplica como operação comum na próxima abertura do app. Ainda não decidida; só é preciso quando uma dessas funções entrar.
 
 ---
 
@@ -334,7 +411,7 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 
 ## 10. Formatos abertos e backup
 
-- **Exportação:** Markdown (Caderno), JSON (tudo), ICS (Agenda). Dá para exportar tudo ou só uma área.
+- **Exportação:** Markdown (Caderno), JSON (tudo), ICS (Agenda), com os anexos como arquivos comuns. Dá para exportar tudo ou só uma área.
 - **Importação:** JSON da própria Prancheta (restauração).
 - A exportação não depende de nuvem e funciona sempre.
 
@@ -425,3 +502,9 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-13 | **Preferências do aparelho numa tabela local `preferencia_local`** (migração 0002), fora da sync, começando pelo `aparelho_id`. O **último HLC não é gravado à parte:** é o `max(hlc)` de `operacao` ao abrir o app (O2.0) | O `aparelhoId` fica junto dos dados que ele assinou. O `max(hlc)` do log é gravado na mesma transação da escrita, então nunca fica para trás do relógio. Uma operação remota aplicada também entra em `operacao`, então avança o relógio da mesma forma |
 | 2026-12-13 | **Migrações em `packages/dominio/sql/NNNN_*.sql`**, incluídas no Rust por `include_str!` e usadas pelos testes do Node; uma migração publicada **nunca muda**, mudança de esquema é sempre arquivo novo | Uma fonte só para o app e os testes; o sqlx guarda o checksum e recusa abrir um banco cuja migração aplicada mudou |
 | 2026-12-13 | **Ordem das tarefas é global** (uma chave fracionária por tarefa, não uma por lista). Tarefa nova vai para o fim: chave depois da maior existente, apagadas incluídas. Empate de chave (dois aparelhos criando no fim offline) se desfaz pelo `id` (`ORDER BY ordem, id`). As regras de escrita do domínio devolvem só os campos que mudam, ou nada, e então nenhuma operação é gravada (T2.1) | Reordenar dentro de uma lista filtrada (Hoje, área) continua sendo mudar um campo só; incluir as apagadas evita reusar a chave de uma tarefa que a sync pode desapagar. Sem operação vazia, o log não cresce com cliques repetidos |
+| 2026-12-17 | **Hábito é uma tela, não uma entidade:** visão sobre tarefas `apos_conclusao` (ciclo, última vez, quanto passou) e `frequencia` (progresso, total do ano); a `data_fixa` fica fora; concluir aceita data passada (§3.6) | Decisão do autor depois da avaliação de 2026-12-17: o modelo já tinha tudo; uma entidade nova confundiria tarefa, compromisso e hábito |
+| 2026-12-17 | **Compromisso é concluído quando ligado a um hábito:** `Vinculo` evento ↔ tarefa; depois do evento, o Hoje pergunta "Foi?" e o "sim" conclui o hábito com `eventoOrigem` na `Ocorrencia`; o `Evento` não ganha campo; o "não" não grava nada (§3.6) | O autor quer ver, por exemplo, quantas vezes foi à academia no ano. A conclusão mora num lugar só, o hábito |
+| 2026-12-17 | **Toda conclusão gera uma `Ocorrencia`** (tarefa avulsa com `referencia = 'unica'` e ID determinístico) e a nota de conclusão é o campo `nota` dela; `notas` da Tarefa continua sendo a descrição (§3.8) | Nota e anexo são de cada vez, não do item; um formato só de histórico para avulsa, recorrente, hábito e lembrete. O ID determinístico entra junto do registro da T2.8 |
+| 2026-12-17 | **Lembrete de tratamento é `Tarefa` com `tipo = lembrete`**, recorrência `data_fixa` com término (COUNT/UNTIL) e vários horários no dia; fora das listas de Tarefas, com seção própria; criado por assistente ou pelo parser; dose perdida arquiva em silêncio (§3.7) | Evita duplicar recorrência, alarme e histórico numa entidade nova. O formato da recorrência reserva os campos já na T2.5 |
+| 2026-12-17 | **Anexos local-first:** arquivo no aparelho, nomeado pelo hash; na nuvem só se houver sync, criptografado, em `<espaco>/anexos/<aparelhoId>/`; download sob demanda nos outros aparelhos (§5.6) | O app é offline e a nuvem é opcional; a pasta por aparelho mantém a invariante 3 |
+| 2026-12-17 | **Widget Android só de leitura e janela compacta na bandeja (Windows e Linux), no pós-MVP**; widget nativo do Windows 11 descartado; gravar fora da camada TS (fila de ações nativas) fica em aberto (§7.1) | Decisão do autor: baixa prioridade. Só leitura não toca na invariante 1; a janela Tauri reaproveita o React |

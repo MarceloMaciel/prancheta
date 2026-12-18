@@ -167,6 +167,8 @@
 
 **Capacidade (2026-12-13):** a sprint passa de 5 dias (~6,5 dias de código, mais o design). O autor decidiu **não cortar nada** e aceitar o atraso. Se a sprint atrasar, F2.0 e T2.10 ficam por último.
 
+**Acréscimo (2026-12-17):** entra a **T2.13** (nota ao concluir, ~1 dia), por último junto de F2.0 e T2.10. Ela muda o "concluir" da T2.1 (toda conclusão gera ocorrência), por isso fica nesta sprint e não depois. A T2.5 e a T2.6 ganham um critério pequeno cada, preparando lembretes e hábitos (arquitetura §3.6–§3.8).
+
 - [ ] **S2.1** Conferir o refresh token do Google no desktop. *(Veio da S1.3.)*
   - [ ] em 2026-12-20, abrir o spike no desktop e gravar/ler no Drive sem novo login (primeiro login em Teste: 2026-12-13)
   - [ ] se expirou: publicar o app "Em produção" no Google Cloud, logar de novo e marcar outra conferência 7 dias depois
@@ -235,14 +237,17 @@
   - [ ] formato de `recorrencia` (JSON) com os 3 tipos, validado no domínio
   - [ ] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local
   - [ ] decidir: subconjunto próprio vs. biblioteca `rrule` (registrar no §13). Recomendação: subconjunto próprio, reaproveitado na A4.2, sem dependência nova
+  - [ ] o formato JSON já reserva **término** (número de vezes ou data) e **vários horários no dia** (lista ou intervalo em horas), sem implementar: chegam na A4.8 (arquitetura §3.3)
   - Camada: `packages/dominio/src/recorrencia`
   - Riscos: fuso, horário de verão e dia 31 em mês curto; testes com datas fixas.
 - [ ] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).
   - [ ] próxima ocorrência = data da conclusão + intervalo (dias, semanas, meses); desfazer a conclusão desfaz a próxima
+  - [ ] concluir informando a data ("fiz ontem", "fui em março"); a próxima conta a partir dela. É o que permite aos hábitos começarem com "última vez" (H5.5)
 - [ ] **T2.7** Como usuário, quero tarefas **recorrentes por frequência** (louça 5x/semana), com o progresso visível.
   - [ ] meta por período (semana ou mês); cada conclusão registra uma no período atual
   - [ ] progresso "3/5" na lista (o Hoje chega na H5.1)
   - Dúvida: a semana começa na segunda? Proposta: segunda, fixo no MVP.
+  - Dúvida: com "toda conclusão gera uma ocorrência" (T2.13), o 3/5 são três ocorrências no mesmo período. Como isso convive com o ID determinístico por `tarefaId + referencia` da T2.8? Decidir aqui e registrar no §13.
 - [ ] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
   - [ ] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual
@@ -288,6 +293,17 @@
   - Camada: `packages/dominio`, `apps/app`
   - Notas: o teste de dois aparelhos depende da sync (Y3.4); nesta sprint, só o teste da semente com IDs fixos (já existe desde a F1.3). O teste do lembrete vale a partir da A4.4.
 
+- [ ] **T2.13** Como usuário, quero **deixar uma nota ao concluir** uma tarefa ("dentista disse para voltar em 4 meses"), para lembrar depois como foi aquela vez. *(Avaliação de 2026-12-17; arquitetura §3.8.)*
+  - Concluir continua sendo um toque; a nota é opcional.
+  - A nota é daquela conclusão, não do item: o campo `notas` da tarefa continua sendo a descrição.
+  - Desfazer a conclusão não apaga a nota; concluir de novo a mostra outra vez.
+  - [ ] migração nova (nunca mexer na 0001): coluna `nota` em `ocorrencia`
+  - [ ] toda conclusão gera uma `Ocorrencia`, inclusive a de tarefa avulsa (`referencia = 'unica'`, ID determinístico a partir da tarefa, junto do registro da T2.8 no §13); ajustar o "concluir" e o "desfazer" da T2.1
+  - [ ] operação "escrever nota da conclusão" pela camada de operações
+  - [ ] interface: o aviso "Desfazer" ganha "+ nota", que abre um campo curto; a nota aparece no detalhe da tarefa concluída
+  - Camada: `packages/dominio`, `apps/app`
+  - Riscos: depende do ID determinístico da ocorrência (T2.8); se a T2.8 atrasar, a T2.13 vai junto.
+
 ---
 
 ## Sprint 3 — Sync + criptografia
@@ -327,6 +343,21 @@
 - [ ] **A4.6** Como usuário, quero ver meu **Google Calendar** (via URL iCal secreta) na Agenda, somente leitura.
   - Cada fonte pode ter uma área (ex.: calendário do trabalho → Trabalho); seus eventos seguem o filtro.
 - [ ] **A4.7** Notificações no desktop (com o app aberto ou na bandeja).
+- [ ] **A4.8** Como usuário em tratamento, quero criar um **lembrete de remédio** em poucos toques ("amoxicilina, de 8 em 8 horas, por 7 dias"), para ser avisado de cada dose sem montar uma tarefa na mão. *(Avaliação de 2026-12-17; arquitetura §3.7.)*
+  - É uma tarefa com `tipo = lembrete`: aparece na seção **Lembretes** e no Hoje (doses do dia), nunca nas listas de Tarefas nem na Caixa de entrada.
+  - Assistente: o quê, de quantas em quantas horas **ou** em quais horários, por quantos dias (ou até quando), primeiro horário.
+  - Cada dose dispara no horário exato, com a mesma garantia da A4.4 (celular parado ou reiniciado, todas as áreas).
+  - Tocar na notificação abre o app direto na dose, com "Tomei".
+  - Dose não marcada é arquivada em silêncio ao passar a próxima (invariante 6); o app não insiste.
+  - O histórico mostra "19 de 21 doses", sem destacar as que faltaram.
+  - Ao fim do período, o lembrete sai da seção sozinho e fica no histórico.
+  - [ ] migração nova: coluna `tipo` em `tarefa` (`tarefa` por padrão, ou `lembrete`)
+  - [ ] recorrência `data_fixa` com término (vezes ou data) e vários horários no dia; ocorrência com `referencia` de data e hora (formato reservado na T2.5)
+  - [ ] alarmes: agendar só a janela das próximas 48 h e completar ao abrir, no boot e a cada disparo, sempre idempotente (invariante 8)
+  - [ ] listas de Tarefas e Caixa de entrada filtram `tipo = lembrete`
+  - [ ] seção Lembretes (ativos e encerrados) e assistente de criação
+  - Camada: `packages/dominio`, `plugins/android-alarmes`, `apps/app`
+  - Riscos: horário de verão e fuso com intervalos em horas ("de 8 em 8" atravessando a meia-noite); testes com datas fixas. "Tomei" direto na notificação, sem abrir o app, fica no pós-MVP (arquitetura §7.1).
 
 ---
 
@@ -336,6 +367,7 @@
 
 - [ ] **C5.1** Parser pt-BR (`texto → RascunhoDeItem`) com 100+ casos de teste: datas relativas, horários, recorrências, frequência, lembrete, evento vs tarefa, **menção explícita de área**.
   - "#trabalho mandar relatório sexta" → área Trabalho, título sem a menção. Reconhece nome e apelidos da área. Sem menção, área padrão. Inferir área pelo conteúdo fica fora do MVP.
+  - **Lembrete de tratamento** (A4.8): "amoxicilina de 8 em 8 horas por 7 dias" → `tipo = lembrete`, 3 horários por dia, termina em 7 dias; "tomar vitamina às 8h e às 20h por 30 dias" → dois horários fixos. Na dúvida (sem duração, intervalo estranho), o cartão de confirmação abre com o assistente preenchido; nada se perde (invariante 7).
 - [ ] **C5.2** Como usuário, quero **tocar no microfone, falar e ver um cartão de confirmação** editável antes de salvar.
   - O cartão sempre mostra a área (a mencionada no texto ou a padrão) e deixa trocar com um toque antes de salvar.
 - [ ] **C5.3** Como usuário, quando o app não entender, quero que o texto **vá para a Caixa de entrada**, sem erro e sem perder nada.
@@ -343,11 +375,39 @@
 - [ ] **C5.4** A mesma linguagem natural na caixa de texto de captura (digitada).
 - [ ] **C5.5** Atalho global de captura no desktop.
 - [ ] **C5.6** "Compartilhar com Prancheta" no Android.
-- [ ] **H5.1** Como usuário, quero a tela **Hoje**, com eventos do dia (locais + Google), tarefas de hoje, recorrências do dia e progresso dos hábitos.
+- [ ] **H5.1** Como usuário, quero a tela **Hoje**, com eventos do dia (locais + Google), tarefas de hoje, recorrências do dia, doses do dia (A4.8) e progresso dos hábitos.
   - Respeita o filtro de área: ver o dia só pessoal, só trabalho ou tudo.
 - [ ] **H5.2** Limite sugerido de 3 prioridades.
 - [ ] **H5.3** Agendar uma tarefa num horário, arrastando-a para a linha do tempo do dia.
 - [ ] **H5.4** Busca global, respeitando o filtro de área (com atalho para buscar em Tudo).
+- [ ] **H5.5** Como usuário, quero uma tela de **Hábitos** que mostre há quanto tempo fiz cada coisa e quando deveria fazer de novo ("Ir ao dentista · a cada 6 meses · passou 8 dias do ciclo"), para cuidar do que não tem data marcada. *(Avaliação de 2026-12-17; arquitetura §3.6.)*
+  - Hábito não é entidade: a tela lista as tarefas `apos_conclusao` (ciclo, última vez, quanto falta ou passou) e `frequencia` (progresso no período e total do ano). A `data_fixa` fica fora.
+  - "Passou do ciclo" usa `cor.atraso-suave` e texto neutro; nunca vermelho nem "atrasado" (invariante 6).
+  - Dá para registrar uma vez passada com a data ("fui em março"), inclusive num hábito recém-criado (usa o critério da T2.6).
+  - Respeita o filtro de área.
+  - [ ] consulta de leitura: última conclusão, próxima e diferença, por tarefa (TS puro, com testes de datas fixas)
+  - [ ] tela Hábitos, celular e desktop; acesso a partir do Hoje
+  - Camada: `packages/dominio`, `apps/app`
+  - Dúvida: precisa de um campo para esconder um hábito da tela (`acompanhar`)? Proposta: não no MVP; só se o uso real pedir.
+- [ ] **H5.6** Como usuário, quero **ligar um compromisso a um hábito** ("Academia seg/qua/sex 7h" → hábito Academia) e, depois dele, responder "Foi?", para contar quantas vezes fui no ano sem marcar nada em dois lugares. *(Avaliação de 2026-12-17; arquitetura §3.6.)*
+  - Depois que um evento ligado termina, o Hoje mostra um cartão gentil "Foi à academia?". O "sim" conclui o hábito com a data do evento.
+  - Cada instância de um evento recorrente é perguntada uma vez só, em qualquer aparelho que já tenha recebido a resposta.
+  - O "não" só esconde o cartão naquele aparelho e não grava nada.
+  - O cartão só aparece para eventos que terminaram nas últimas 24 h; nunca vira fila de pendências.
+  - Compromisso sem hábito ligado continua sem conclusão.
+  - [ ] migração nova: coluna `evento_origem` (JSON `{eventoId, inicio}`) em `ocorrencia`
+  - [ ] ligar e desligar evento ↔ hábito pelo `Vinculo`, no detalhe do evento e no do hábito
+  - [ ] regra do cartão (eventos ligados, terminados nas últimas 24 h, sem ocorrência com aquele `evento_origem`), em TS puro com testes
+  - Camada: `packages/dominio`, `apps/app`
+  - Dúvida: eventos externos (iCal) também podem ser ligados? Proposta: sim, a ligação é local e o evento continua somente leitura.
+- [ ] **H5.7** Como usuário, quero ver o **histórico de um item** (quando fiz, quanto tempo entre uma vez e outra, notas), para acompanhar meus hábitos e tratamentos ao longo do tempo. *(Avaliação de 2026-12-17; arquitetura §3.8.)*
+  - Lista das conclusões com data, intervalo desde a anterior, nota (T2.13) e, quando houver, o compromisso de origem (H5.6).
+  - Nos lembretes de tratamento, mostra "19 de 21 doses"; em nenhum caso destaca o que faltou.
+  - A nota de uma conclusão pode ser escrita ou editada daqui.
+  - Abre a partir do detalhe da tarefa, da tela Hábitos e da seção Lembretes.
+  - Camada: `packages/dominio`, `apps/app`
+
+**Capacidade (2026-12-17):** H5.5, H5.6 e H5.7 somam ~5 dias a uma sprint que já tinha o parser (C5.1) e o Hoje. Revisar no início da sprint 5.
 
 ---
 
@@ -361,7 +421,14 @@
 - [ ] **N6.3** Merge por bloco no sync.
 - [ ] **N6.4** Vínculos: mencionar tarefas, eventos e páginas dentro de uma página (`@`), com navegação.
 - [ ] **N6.5** Busca no conteúdo das páginas.
-- [ ] **N6.6** Anexar imagem a uma página (guardada no provedor do espaço).
+- [ ] **N6.6** Anexar imagem a uma página. É a **infraestrutura de anexos** do app (arquitetura §5.6).
+  - O arquivo fica **no aparelho**, na pasta de dados do app, nomeado pelo hash; funciona sem nenhuma nuvem configurada (`provedorId = local`).
+  - Com sync, sobe criptografado para `<espaco>/anexos/<aparelhoId>/<hash>.bin`; nenhum aparelho escreve na pasta de outro (invariante 3).
+  - Nos outros aparelhos, o arquivo é baixado ao abrir; antes disso aparece um marcador com nome e tamanho, nunca um erro.
+  - Apagar é lógico na linha; o arquivo é removido depois, pelo aparelho dono.
+- [ ] **N6.7** Como usuário, quero **anexar um arquivo pequeno a uma conclusão** (foto da receita, comprovante), para guardar junto da nota daquela vez. *(Avaliação de 2026-12-17; arquitetura §3.8.)*
+  - Usa a infraestrutura da N6.6, com dono `ocorrencia`; aparece no histórico (H5.7).
+  - Limite por arquivo (proposta: 10 MB); imagem grande é reduzida ao anexar.
 
 ---
 
@@ -374,8 +441,9 @@
   - [ ] confirmar firewall do Windows e permissão de rede local no Android (cleartext na LAN)
 - [ ] **L7.1** Pareamento por QR code (desktop mostra, celular escaneia).
 - [ ] **L7.2** Como usuário, com os dois aparelhos ligados na mesma rede, quero tocar em "Sincronizar com PC" e trocar os dados.
+  - Os arquivos de anexo (N6.6) vão pelo mesmo canal.
 - [ ] **R7.1** Compactação de logs e snapshots.
-- [ ] **R7.2** Exportar Markdown, JSON e ICS (tudo ou uma área). Importar JSON.
+- [ ] **R7.2** Exportar Markdown, JSON e ICS (tudo ou uma área), com os anexos como arquivos. Importar JSON.
 - [ ] **R7.3** Onboarding: senha, chave de recuperação, permissões do Android, escolha de provedor e de tema.
 - [ ] **R7.4** Bloqueio por PIN ou biometria (opcional).
 - [ ] **R7.5** Testes de cenários de conflito com 3 aparelhos.
@@ -409,3 +477,8 @@
 11. Filtro com várias áreas ao mesmo tempo (ex.: Pessoal + Estudo)
 12. Silenciar uma área por horário (ex.: Trabalho fora do expediente), explícito e separado do filtro
 13. Inferir a área pelo conteúdo da descrição, sem menção explícita (ex.: "reunião com o cliente" → Trabalho)
+14. **Painel ao longo do tempo:** mapa de calor e totais por hábito, intervalos entre conclusões, gráficos em SVG próprio; mostra o que foi feito, nunca o que faltou (arquitetura §3.8)
+15. **Widgets (baixa prioridade):** widget Android **só de leitura** com o resumo do dia e janela compacta pela bandeja no Windows e Linux (arquitetura §7.1). Widget nativo do Windows 11 descartado
+16. "Tomei" e "Concluir" direto na notificação e no widget, sem abrir o app. Depende de decidir a fila de ações nativas (arquitetura §7.1)
+17. Padrões ao longo do tempo ("você costuma ir à academia terça e quinta"), só depois do uso real (P8.1)
+18. Concluir compromisso sem hábito ligado, se o uso real pedir

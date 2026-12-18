@@ -1,6 +1,6 @@
 # Prancheta
 
-App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldade em se organizar. Tudo é separado por **áreas** (Pessoal, Trabalho, …), com filtro de área em todas as telas. Local-first, sem backend, sync pela nuvem do usuário ou pela rede local. Visual trocável por **temas** (Papel e caneta, Maré, Elétrico; cada um claro e escuro). Projeto de um dev solo. O MVP é só para testes do autor.
+App pessoal de organização (Tarefas, Agenda, Caderno) para quem tem dificuldade em se organizar. Hábitos e Lembretes têm tela própria, mas são visões sobre tarefas recorrentes, não entidades novas (arquitetura §3.6–§3.7). Tudo é separado por **áreas** (Pessoal, Trabalho, …), com filtro de área em todas as telas. Local-first, sem backend, sync pela nuvem do usuário ou pela rede local. Visual trocável por **temas** (Papel e caneta, Maré, Elétrico; cada um claro e escuro). Projeto de um dev solo. O MVP é só para testes do autor.
 
 ## Leia antes de trabalhar
 
