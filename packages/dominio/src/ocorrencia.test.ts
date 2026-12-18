@@ -467,6 +467,15 @@ describe("conclusão da tarefa avulsa (T2.13)", () => {
     });
   });
 
+  it("reabrir limpa a marca mesmo se a tarefa concluída ganhou repetição depois", () => {
+    const marcadaQueRepete = { ...avulsa, recorrencia: ESCOVA, concluidaEm: AGORA };
+    const unica = ocorrencia(REFERENCIA_UNICA, { id: idUnica, nota: "voltar em 4 meses" });
+    expect(desfazerConclusaoAvulsa(marcadaQueRepete, unica)).toEqual({
+      tarefa: { concluida_em: null },
+      ocorrencia: { criar: false, escrita: { id: idUnica, campos: { concluida_em: null } } },
+    });
+  });
+
   it("recorrente não se conclui como avulsa; apagada é recusada", () => {
     expect(() => conclusaoAvulsa(tarefa(), undefined, AGORA)).toThrow(TypeError);
     expect(() => conclusaoAvulsa({ ...avulsa, apagadoEm: AGORA }, undefined, AGORA)).toThrow(ErroDominio);

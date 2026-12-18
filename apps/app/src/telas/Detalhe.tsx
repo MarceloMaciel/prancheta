@@ -70,7 +70,9 @@ export function Detalhe(props: Props) {
   const ultima = ultimaConclusao(dados.ocorrencias.get(tarefa.id) ?? []);
   const [notaConclusao, setNotaConclusao] = useState(ultima?.nota ?? "");
   // A avulsa concluída continua abrindo no detalhe (pelo "Ver" do aviso da nota), para reabrir.
-  const concluida = tarefa.concluidaEm !== null && modoDeConclusao(tarefa) === "tarefa";
+  // Vale a marca, seja qual for a repetição: uma tarefa marcada não aparece nas listas, e só
+  // "Reabrir" limpa a marca. Por isso a repetição não muda enquanto ela está concluída.
+  const concluida = tarefa.concluidaEm !== null;
   const concluiEmOutroDia = modoDeConclusao(tarefa) === "nova_ocorrencia";
   const adiavel = podeAdiar(tarefa) && !concluida;
   const rotuloAdiar =
@@ -144,7 +146,8 @@ export function Detalhe(props: Props) {
           <dd className="campo-repete">
             <span>{descreverRepeticao(tarefa)}</span>
             {situacao && <span className="dica">{textoDaSituacao(situacao, hoje)}</span>}
-            {!editandoRepeticao && (
+            {concluida && <span className="dica">Reabra a tarefa para mudar a repetição.</span>}
+            {!editandoRepeticao && !concluida && (
               <button type="button" className="botao-texto" onClick={() => setEditandoRepeticao(true)}>
                 {rec || tarefa.recorrencia ? "Mudar repetição" : "Repetir"}
               </button>
@@ -226,7 +229,7 @@ export function Detalhe(props: Props) {
         )}
       </dl>
 
-      {editandoRepeticao && (
+      {editandoRepeticao && !concluida && (
         <EditorRepeticao
           valor={rec}
           hoje={hoje}
