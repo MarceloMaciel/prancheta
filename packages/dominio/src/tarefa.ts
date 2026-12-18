@@ -7,7 +7,7 @@ import { ErroDominio } from "./erros";
 import { ESPACO_PADRAO_ID } from "./esquema";
 import { concluiPorOcorrencia } from "./ocorrencia";
 import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
-import { type Recorrencia, validarRecorrencia } from "./recorrencia";
+import { type DataLocal, ehDataLocal, type Recorrencia, validarRecorrencia } from "./recorrencia";
 import { ehUuidV7, type Uuid } from "./uuid";
 
 export const QUANDO = ["hoje", "semana", "algum_dia"] as const;
@@ -126,6 +126,24 @@ export interface EdicaoTarefa {
   areaId?: Uuid;
   /** `null` tira a repetição. */
   recorrencia?: Recorrencia | null;
+  /** `null` tira o "quando" (sem prazo e sem repetição, a tarefa volta para a Caixa de entrada). */
+  quando?: Quando | null;
+  /** Data sem hora (`2026-12-18`); `null` tira o prazo. */
+  prazo?: DataLocal | null;
+  /** Nova posição na lista (reordenar), calculada com `chaveParaMover`. */
+  ordem?: ChaveOrdem;
+}
+
+function validarQuando(quando: Quando | null): Quando | null {
+  if (quando !== null && !(QUANDO as readonly string[]).includes(quando)) {
+    throw new TypeError(`quando inválido: ${String(quando)}`);
+  }
+  return quando;
+}
+
+function validarPrazo(prazo: DataLocal | null): DataLocal | null {
+  if (prazo !== null && !ehDataLocal(prazo)) throw new ErroDominio("Esse prazo não é uma data válida.");
+  return prazo;
 }
 
 function exigirNaoApagada(tarefa: Tarefa): void {
@@ -151,6 +169,18 @@ export function edicao(tarefa: Tarefa, mudancas: EdicaoTarefa): CamposTarefa | n
   if (mudancas.recorrencia !== undefined) {
     const recorrencia = mudancas.recorrencia === null ? null : validarRecorrencia(mudancas.recorrencia);
     if (JSON.stringify(recorrencia) !== JSON.stringify(tarefa.recorrencia)) campos.recorrencia = recorrencia;
+  }
+  if (mudancas.quando !== undefined) {
+    const quando = validarQuando(mudancas.quando);
+    if (quando !== tarefa.quando) campos.quando = quando;
+  }
+  if (mudancas.prazo !== undefined) {
+    const prazo = validarPrazo(mudancas.prazo);
+    if (prazo !== tarefa.prazo) campos.prazo = prazo;
+  }
+  if (mudancas.ordem !== undefined) {
+    const ordem = validarOrdem(mudancas.ordem);
+    if (ordem !== tarefa.ordem) campos.ordem = ordem;
   }
   return Object.keys(campos).length > 0 ? campos : null;
 }

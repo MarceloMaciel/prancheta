@@ -26,3 +26,5 @@ export type TabelaSincronizada = (typeof TABELAS_SINCRONIZADAS)[number];
 /** Tabela das preferências deste aparelho (migração 0002); fora da sync. */
 export const TABELA_PREFERENCIA_LOCAL = "preferencia_local";
 export const PREFERENCIA_APARELHO_ID = "aparelho_id";
+/** Filtro de área deste aparelho (§3.5), JSON de `FiltroArea`. */
+export const PREFERENCIA_FILTRO_AREA = "filtro_area";

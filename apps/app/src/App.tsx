@@ -1,83 +1,217 @@
-// Tela provisória da O2.0: confere que o app grava e lê pelo banco no desktop e no celular.
-// Sai quando as telas de tarefas (T2.x) chegarem.
+// Casca do app: navegação (abas no celular, barra lateral no desktop), filtro de área, barra de
+// captura, detalhe e avisos. Hoje, Agenda e Caderno entram nas próximas sprints (docs/telas.md).
 
-import type { Tarefa } from "@prancheta/dominio";
-import { useCallback, useEffect, useState } from "react";
-import { type InfoAparelho, infoDoAparelho } from "./dados/escrita";
-import { listarTarefas } from "./dados/leitura";
-import { garantirOcorrencias } from "./dados/ocorrencias";
-import { apagarTarefa, concluirTarefa, criarTarefa, desfazerConclusao } from "./dados/tarefas";
-import { acompanharViradaDoDia } from "./dados/virada-do-dia";
+import {
+  areaDeExibicao,
+  type EdicaoTarefa,
+  passaNoFiltro,
+  type Quando,
+  type Tarefa,
+} from "@prancheta/dominio";
+import { type ReactElement, useCallback, useState } from "react";
+import { Aviso, type DadosAviso } from "./componentes/Aviso";
+import { BarraCaptura } from "./componentes/BarraCaptura";
+import { FiltroArea } from "./componentes/FiltroArea";
+import { IconeAjustes, IconeEntrada, IconeTarefas } from "./componentes/Icones";
+import { arquivarArea, criarArea, desarquivarArea, editarArea, trocarAreaPadrao } from "./dados/areas";
+import { apagarTarefa, concluirTarefa, criarTarefa, desfazerConclusao, editarTarefa } from "./dados/tarefas";
+import { useDados } from "./dados/useDados";
+import { Ajustes } from "./telas/Ajustes";
+import { CaixaDeEntrada } from "./telas/CaixaDeEntrada";
+import { Detalhe } from "./telas/Detalhe";
+import { EditarArea } from "./telas/EditarArea";
+import { Tarefas } from "./telas/Tarefas";
+import { NOMES_QUANDO } from "./telas/textos";
+
+type Tela = "entrada" | "tarefas" | "ajustes";
+
+const DESTINOS: { id: Tela; nome: string; curto: string; Icone: () => ReactElement }[] = [
+  { id: "entrada", nome: "Caixa de entrada", curto: "Entrada", Icone: IconeEntrada },
+  { id: "tarefas", nome: "Tarefas", curto: "Tarefas", Icone: IconeTarefas },
+];
 
 export function App() {
-  const [info, setInfo] = useState<InfoAparelho>();
-  const [tarefas, setTarefas] = useState<Tarefa[]>([]);
-  const [erro, setErro] = useState("");
+  const { dados, erro, limparErro, agir, trocarFiltro } = useDados();
+  const [tela, setTela] = useState<Tela>("tarefas");
+  const [detalheId, setDetalheId] = useState<string | null>(null);
+  const [areaEditando, setAreaEditando] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<DadosAviso>();
+  const fecharAviso = useCallback(() => setAviso(undefined), []);
+  const avisar = (texto: string, acao?: DadosAviso["acao"]) => setAviso({ id: Date.now(), texto, acao });
 
-  const recarregar = useCallback(async () => {
-    try {
-      setTarefas(await listarTarefas());
-      setInfo(await infoDoAparelho());
-      setErro("");
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
+  if (!dados) {
+    return (
+      <main className="carregando">{erro ? <p role="alert">{erro}</p> : <p>Abrindo a Prancheta…</p>}</main>
+    );
+  }
 
-  // T2.8: ocorrências em dia ao abrir o app e ao virar o dia com ele aberto.
-  useEffect(() => {
-    // Se a garantia falhar, a lista carrega mesmo assim; o erro aparece depois do recarregar.
-    const emDia = () =>
-      garantirOcorrencias().then(recarregar, async (e: unknown) => {
-        await recarregar();
-        setErro(e instanceof Error ? e.message : String(e));
-      });
-    void emDia();
-    return acompanharViradaDoDia(() => void emDia());
-  }, [recarregar]);
-
-  const acao = (fazer: () => Promise<unknown>) => async () => {
-    try {
-      await fazer();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
-      return;
-    }
-    await recarregar();
+  const irPara = (destino: Tela) => {
+    setTela(destino);
+    setDetalheId(null);
+    setAreaEditando(null);
   };
 
-  const gravarTeste = acao(() => criarTarefa(`Tarefa de teste ${tarefas.length + 1}`));
+  const editar = (id: string, mudancas: EdicaoTarefa) => void agir(() => editarTarefa(id, mudancas));
+
+  const concluir = async (tarefa: Tarefa) => {
+    const feita = await agir(() => concluirTarefa(tarefa.id));
+    if (!feita) return;
+    if (detalheId === tarefa.id) setDetalheId(null);
+    avisar(`Concluída: ${tarefa.titulo}`, {
+      rotulo: "Desfazer",
+      fazer: () => void agir(() => desfazerConclusao(tarefa.id, feita.valor)),
+    });
+  };
+
+  const criar = async (titulo: string, areaId: string): Promise<boolean> => {
+    const criada = await agir(() => criarTarefa(titulo, { areaId }));
+    if (!criada) return false;
+    const id = criada.valor;
+    const abrir = { rotulo: "Ver", fazer: () => setDetalheId(id) };
+    // O filtro não decide a área do item novo; se ele esconder a área, avisa (§3.5).
+    if (!passaNoFiltro(areaId, dados.filtro, dados.areas, dados.areaPadraoId)) {
+      const area = areaDeExibicao(areaId, dados.areas, dados.areaPadraoId);
+      avisar(`Salvo em ${area?.nome ?? "outra área"}`, abrir);
+    } else if (tela !== "entrada") {
+      avisar("Guardado na Caixa de entrada", { rotulo: "Ver", fazer: () => irPara("entrada") });
+    }
+    return true;
+  };
+
+  const organizar = (id: string, quando: Quando) => {
+    void agir(() => editarTarefa(id, { quando })).then(
+      (ok) => ok && avisar(`Movida para ${NOMES_QUANDO[quando]}`),
+    );
+  };
+
+  const tarefaAberta = detalheId ? dados.tarefas.find((t) => t.id === detalheId) : undefined;
+  const areaAberta = areaEditando ? dados.areas.find((a) => a.id === areaEditando) : undefined;
+  const emAjustes = tela === "ajustes";
+
+  let conteudo: ReactElement;
+  if (emAjustes && areaAberta) {
+    conteudo = (
+      <EditarArea
+        area={areaAberta}
+        ehPadrao={areaAberta.id === dados.areaPadraoId}
+        aoVoltar={() => setAreaEditando(null)}
+        aoEditar={(m) => void agir(() => editarArea(areaAberta.id, m))}
+        aoArquivar={() =>
+          void agir(() => arquivarArea(areaAberta.id)).then(
+            (ok) => ok && avisar(`${areaAberta.nome} arquivada`),
+          )
+        }
+        aoDesarquivar={() => void agir(() => desarquivarArea(areaAberta.id))}
+      />
+    );
+  } else if (emAjustes) {
+    conteudo = (
+      <Ajustes
+        dados={dados}
+        aoVoltar={() => irPara("tarefas")}
+        aoEditarArea={setAreaEditando}
+        aoCriarArea={async (nome, cor) => (await agir(() => criarArea(nome, cor))) !== undefined}
+        aoDesarquivar={(id) => void agir(() => desarquivarArea(id))}
+        aoTrocarPadrao={(id) => void agir(() => trocarAreaPadrao(id))}
+      />
+    );
+  } else if (tela === "entrada") {
+    conteudo = <CaixaDeEntrada dados={dados} aoAbrir={setDetalheId} aoOrganizar={organizar} />;
+  } else {
+    conteudo = (
+      <Tarefas
+        dados={dados}
+        aoConcluir={(t) => void concluir(t)}
+        aoAbrir={setDetalheId}
+        aoEditar={(id, m) => agir(() => editarTarefa(id, m))}
+      />
+    );
+  }
 
   return (
-    <main className="app">
-      <h1>Prancheta</h1>
-      <p>Teste da camada de operações (O2.0). As telas chegam na sprint 2.</p>
-      {erro && <p role="alert">Erro: {erro}</p>}
-      <dl className="info">
-        <dt>Aparelho</dt>
-        <dd>{info?.aparelhoId ?? "…"}</dd>
-        <dt>Último HLC</dt>
-        <dd>{info ? (info.ultimoHlc ?? "nenhum") : "…"}</dd>
-      </dl>
-      <button type="button" onClick={gravarTeste}>
-        Gravar tarefa de teste
-      </button>
-      <ul>
-        {tarefas.map((t) => (
-          <li key={t.id}>
-            {t.concluidaEm === null ? t.titulo : <s>{t.titulo}</s>}{" "}
-            <button
-              type="button"
-              onClick={acao(() => (t.concluidaEm === null ? concluirTarefa(t.id) : desfazerConclusao(t.id)))}
-            >
-              {t.concluidaEm === null ? "Concluir" : "Desfazer"}
-            </button>{" "}
-            <button type="button" onClick={acao(() => apagarTarefa(t.id))}>
-              Apagar
-            </button>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <div className={`casca ${tarefaAberta ? "com-detalhe" : ""}`}>
+      <nav className="navegacao" aria-label="Principal">
+        <ul className="navegacao-destinos">
+          {DESTINOS.map(({ id, nome, curto, Icone }) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="destino"
+                aria-current={tela === id ? "page" : undefined}
+                onClick={() => irPara(id)}
+              >
+                <span className="destino-icone">
+                  <Icone />
+                </span>
+                <span className="destino-nome-longo">{nome}</span>
+                <span className="destino-nome-curto">{curto}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          className="destino destino-ajustes"
+          aria-current={emAjustes ? "page" : undefined}
+          onClick={() => irPara("ajustes")}
+        >
+          <span className="destino-icone">
+            <IconeAjustes />
+          </span>
+          <span className="destino-nome-longo">Ajustes</span>
+        </button>
+      </nav>
+
+      <main className="principal">
+        <div className="principal-rolagem">
+          {!emAjustes && (
+            <div className="topo">
+              <FiltroArea areas={dados.areas} filtro={dados.filtro} aoTrocar={(f) => void trocarFiltro(f)} />
+              {/* No celular, Ajustes fica no topo (no Hoje, quando ele chegar; docs/telas.md). */}
+              <button
+                type="button"
+                className="botao-icone topo-ajustes"
+                aria-label="Ajustes"
+                onClick={() => irPara("ajustes")}
+              >
+                <IconeAjustes />
+              </button>
+            </div>
+          )}
+          {erro && (
+            <div className="erro" role="alert">
+              <span>{erro}</span>
+              <button type="button" className="botao-texto" onClick={limparErro}>
+                Fechar
+              </button>
+            </div>
+          )}
+          {conteudo}
+        </div>
+        {!emAjustes && <BarraCaptura areas={dados.areas} areaPadraoId={dados.areaPadraoId} aoCriar={criar} />}
+      </main>
+
+      {tarefaAberta && (
+        <aside className="painel-detalhe" aria-label="Detalhe da tarefa">
+          <Detalhe
+            key={tarefaAberta.id}
+            tarefa={tarefaAberta}
+            dados={dados}
+            aoFechar={() => setDetalheId(null)}
+            aoEditar={(m) => editar(tarefaAberta.id, m)}
+            aoConcluir={() => void concluir(tarefaAberta)}
+            aoApagar={() =>
+              void agir(() => apagarTarefa(tarefaAberta.id)).then((ok) => {
+                if (!ok) return;
+                setDetalheId(null);
+                avisar(`Apagada: ${tarefaAberta.titulo}`);
+              })
+            }
+          />
+        </aside>
+      )}
+
+      <Aviso aviso={aviso} aoFechar={fecharAviso} />
+    </div>
   );
 }

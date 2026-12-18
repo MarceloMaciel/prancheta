@@ -1,0 +1,125 @@
+// Tela Tarefas (T2.3): Hoje, Esta semana e Algum dia, reordenáveis. "Sem quando" junta as que têm
+// prazo ou repetição mas nenhum "quando"; só aparece se tiver alguma.
+
+import {
+  agruparPorQuando,
+  chaveParaMover,
+  dataLocalDe,
+  filtrarPorArea,
+  type GrupoTarefas,
+  naCaixaDeEntrada,
+  pendente,
+  type Quando,
+  type Tarefa,
+} from "@prancheta/dominio";
+import { useState } from "react";
+import type { Dados } from "../dados/useDados";
+import { ItemTarefa } from "./ItemTarefa";
+import { NOMES_QUANDO, plural, resumoDoFiltro } from "./textos";
+
+interface Props {
+  dados: Dados;
+  aoConcluir: (tarefa: Tarefa) => void;
+  aoAbrir: (id: string) => void;
+  /** Resolve depois de gravar e recarregar a lista. */
+  aoEditar: (id: string, mudancas: { quando?: Quando | null; ordem?: string }) => Promise<unknown>;
+}
+
+const TITULOS: Record<GrupoTarefas, string> = { ...NOMES_QUANDO, sem_quando: "Sem quando" };
+
+export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
+  const [ordenando, setOrdenando] = useState<GrupoTarefas | null>(null);
+  // A nova posição sai da lista na tela; um segundo toque antes de recarregar usaria a ordem antiga.
+  const [movendo, setMovendo] = useState(false);
+  const mover = (id: string, ordem: string) => {
+    setMovendo(true);
+    void aoEditar(id, { ordem }).finally(() => setMovendo(false));
+  };
+  const [algumDiaAberto, setAlgumDiaAberto] = useState(false);
+  const hoje = dataLocalDe(Date.now());
+
+  const foraDaCaixa = dados.tarefas.filter((t) => pendente(t) && !naCaixaDeEntrada(t));
+  const { visiveis, escondidas } = filtrarPorArea(foraDaCaixa, dados.filtro, dados.areas, dados.areaPadraoId);
+  const grupos = agruparPorQuando(visiveis);
+
+  const secao = (grupo: GrupoTarefas) => {
+    const lista = grupos[grupo];
+    if (grupo === "sem_quando" && lista.length === 0) return null;
+    const fechado = grupo === "algum_dia" && !algumDiaAberto && lista.length > 0;
+    const ordenandoAqui = ordenando === grupo;
+    return (
+      <section key={grupo} className="secao" aria-labelledby={`secao-${grupo}`}>
+        <header className="secao-topo">
+          <h2 id={`secao-${grupo}`}>{TITULOS[grupo]}</h2>
+          <span className="secao-contagem">{lista.length}</span>
+          {fechado ? (
+            <button type="button" className="botao-texto secao-acao" onClick={() => setAlgumDiaAberto(true)}>
+              {plural(lista.length, "guardada", "guardadas")} · toque para ver
+            </button>
+          ) : (
+            lista.length > 1 && (
+              <button
+                type="button"
+                className="botao-texto secao-acao"
+                aria-pressed={ordenandoAqui}
+                onClick={() => setOrdenando(ordenandoAqui ? null : grupo)}
+              >
+                {ordenandoAqui ? "Pronto" : "Ordenar"}
+              </button>
+            )
+          )}
+        </header>
+        {grupo === "sem_quando" && <p className="secao-dica">Têm prazo ou repetição, mas nenhum "quando".</p>}
+        {!fechado && lista.length > 0 && (
+          <ul className="lista">
+            {lista.map((t, i) => (
+              <ItemTarefa
+                key={t.id}
+                tarefa={t}
+                areas={dados.areas}
+                areaPadraoId={dados.areaPadraoId}
+                hoje={hoje}
+                aoConcluir={() => aoConcluir(t)}
+                aoAbrir={() => aoAbrir(t.id)}
+                aoTrocarQuando={(quando) => void aoEditar(t.id, { quando })}
+                mover={
+                  ordenandoAqui
+                    ? {
+                        subir:
+                          i > 0 && !movendo ? () => mover(t.id, chaveParaMover(lista, i, i - 1)) : undefined,
+                        descer:
+                          i < lista.length - 1 && !movendo
+                            ? () => mover(t.id, chaveParaMover(lista, i, i + 1))
+                            : undefined,
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        )}
+        {lista.length === 0 && grupo !== "sem_quando" && <p className="secao-vazia">Nada aqui.</p>}
+      </section>
+    );
+  };
+
+  return (
+    <>
+      <h1>Tarefas</h1>
+      <p className="resumo">
+        {resumoDoFiltro(visiveis.length, escondidas, dados.filtro, dados.areas, {
+          um: "para fazer",
+          varios: "para fazer",
+          semFiltro: "Uma coisa de cada vez.",
+        })}
+      </p>
+      {visiveis.length === 0 && (
+        <p className="vazio">
+          Nenhuma tarefa com "quando" por aqui. O que você capturar vai para a Caixa de entrada; de lá, um
+          toque traz para Hoje, Esta semana ou Algum dia.
+        </p>
+      )}
+      {(["hoje", "semana", "algum_dia", "sem_quando"] as const).map(secao)}
+    </>
+  );
+}

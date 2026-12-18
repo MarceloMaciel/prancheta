@@ -86,6 +86,22 @@ export async function escrever(entidade: string, id: string, mudancas: Mudancas)
   }
 }
 
+/**
+ * Grava uma preferência deste aparelho (filtro de área, …). Fica fora da sync: sem HLC e sem
+ * operação, como o `aparelhoId` (migração 0002).
+ */
+export async function gravarPreferenciaLocal(chave: string, valor: string): Promise<void> {
+  await iniciar();
+  await executarLote([
+    {
+      sql:
+        `INSERT INTO ${TABELA_PREFERENCIA_LOCAL} (chave, valor) VALUES (?1, ?2) ` +
+        "ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor",
+      args: [chave, valor],
+    },
+  ]);
+}
+
 export interface InfoAparelho {
   aparelhoId: string;
   ultimoHlc: HlcTexto | undefined;

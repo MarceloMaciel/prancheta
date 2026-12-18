@@ -9,7 +9,8 @@
     "typecheck": "pnpm -r --filter \"./packages/*\" --filter \"./apps/*\" typecheck",
     "test": "vitest run",
     "verificar:escrita": "node scripts/verificar-escrita.mjs",
-    "verificar": "pnpm lint && pnpm verificar:escrita && pnpm typecheck && pnpm test"
+    "verificar:cores": "node scripts/verificar-cores.mjs",
+    "verificar": "pnpm lint && pnpm verificar:escrita && pnpm verificar:cores && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

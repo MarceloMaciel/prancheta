@@ -36,6 +36,9 @@ jobs:
       - name: Escrita só pela camada de operações (invariante 1)
         run: pnpm verificar:escrita
 
+      - name: Cores só por tokens (§12.1)
+        run: pnpm verificar:cores
+
       - name: Typecheck
         run: pnpm typecheck
 

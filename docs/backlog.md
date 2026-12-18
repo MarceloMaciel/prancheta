@@ -219,20 +219,20 @@
   - Concluir tem desfazer. Apagar é lógico.
   - [x] `packages/dominio`: tipo `Tarefa` e validações (título não vazio, área obrigatória, `ordem` por índice fracionário)
   - [x] operações: criar (na área padrão), editar campo, concluir, desfazer conclusão, apagar (`apagadoEm`) *(`apps/app/src/dados/tarefas.ts`; ligadas na tela provisória, falta conferir no aparelho)*
-  - [ ] interface: lista, criar com uma linha de texto, detalhe/edição, concluir com aviso "Desfazer" por alguns segundos
+  - [x] interface: lista, criar com uma linha de texto, detalhe/edição, concluir com aviso "Desfazer" por alguns segundos *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - Camada: `packages/dominio`, `apps/app`
-- [ ] **T2.2** Como usuário, quero uma **Caixa de entrada**, para jogar coisas lá sem decidir nada.
-  - [ ] regra no domínio: Caixa de entrada = tarefa sem `quando`, sem prazo e sem recorrência (nenhum campo novo)
-  - [ ] tela da Caixa de entrada com criação rápida (só título, sem parser; o parser chega na C5.4)
-  - [ ] tirar da Caixa com um toque: Hoje / Esta semana / Algum dia
-  - Dúvida: uma tarefa com prazo mas sem `quando` sai da Caixa? Proposta: sim, a decisão de prazo já é uma decisão.
-- [ ] **T2.3** Como usuário, quero dizer **quando** pretendo fazer (Hoje / Esta semana / Algum dia) sem precisar de data.
-  - [ ] campo `quando` com troca rápida no item e no detalhe
-  - [ ] listas Hoje, Esta semana e Algum dia, reordenáveis (índice fracionário)
-  - Dúvida: o que acontece com uma tarefa "Hoje" não feita quando o dia vira? Proposta: continua em Hoje, sem marca de atraso (invariante 6); a contagem de adiamentos (T2.9) é só para adiamento explícito.
-- [ ] **T2.4** Como usuário, quero dar **prazo** a uma tarefa, para saber o limite.
-  - [ ] campo `prazo` (data, sem hora) no detalhe; exibição relativa ("sexta", "amanhã")
-  - [ ] prazo vencido usa `cor.atraso-suave`, nunca vermelho; teste de componente garante isso
+- [~] **T2.2** Como usuário, quero uma **Caixa de entrada**, para jogar coisas lá sem decidir nada.
+  - [x] regra no domínio: Caixa de entrada = tarefa sem `quando`, sem prazo e sem recorrência (nenhum campo novo) *(`naCaixaDeEntrada`, `packages/dominio/src/lista.ts`)*
+  - [x] tela da Caixa de entrada com criação rápida (só título, sem parser; o parser chega na C5.4) *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] tirar da Caixa com um toque: Hoje / Esta semana / Algum dia *(três botões em cada cartão)*
+  - ~~Dúvida: uma tarefa com prazo mas sem `quando` sai da Caixa?~~ Sim, como proposto: prazo já é uma decisão. Na tela Tarefas ela aparece no grupo **Sem quando** (com prazo ou repetição, sem "quando"), que só aparece se tiver alguma (2026-12-17).
+- [~] **T2.3** Como usuário, quero dizer **quando** pretendo fazer (Hoje / Esta semana / Algum dia) sem precisar de data.
+  - [x] campo `quando` com troca rápida no item e no detalhe *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] listas Hoje, Esta semana e Algum dia, reordenáveis (índice fracionário) *(`chaveParaMover`; reordenar é pelo botão "Ordenar" de cada seção, com subir/descer, que funciona igual no toque e no mouse. Arrastar fica como melhoria. Algum dia começa recolhido, como no Penpot)*
+  - ~~Dúvida: o que acontece com uma tarefa "Hoje" não feita quando o dia vira?~~ Continua em Hoje, sem marca de atraso (invariante 6), como proposto: o grupo vem só do campo `quando` (teste em `lista.test.ts`).
+- [~] **T2.4** Como usuário, quero dar **prazo** a uma tarefa, para saber o limite.
+  - [x] campo `prazo` (data, sem hora) no detalhe; exibição relativa ("sexta", "amanhã") *(`descreverPrazo`)* *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] prazo vencido usa `cor.atraso-suave`, nunca vermelho; teste de componente garante isso *(`Prazo.test.tsx` renderiza com `react-dom/server`, sem dependência nova, e confere a classe e o CSS dela)*
 - [~] **T2.5** Como usuário, quero tarefas **recorrentes de data fixa** (conta de luz todo dia 10).
   - [x] formato de `recorrencia` (JSON) com os 3 tipos, validado no domínio *(`validarRecorrencia`; a edição da tarefa já aceita `recorrencia`)*
   - [x] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local *(`proximaDataFixa`; dia 31 em mês curto cai no último dia)*
@@ -253,7 +253,7 @@
 - [~] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
   - [x] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual *(só a `data_fixa` tem ocorrência pendente; a atual vale até a próxima data chegar, decisão de 2026-12-17; concluir a data fixa conclui a atual ou adianta a próxima)*
-  - [ ] rodar ao abrir o app e ao virar o dia com o app aberto *(ligado em `App.tsx` com `garantirOcorrencias` e `acompanharViradaDoDia`, que também confere ao voltar ao primeiro plano; falta conferir no desktop e no aparelho)*
+  - [ ] rodar ao abrir o app e ao virar o dia com o app aberto *(ligado em `dados/useDados.ts` com `garantirOcorrencias` e `acompanharViradaDoDia`, que também confere ao voltar ao primeiro plano; falta conferir no desktop e no aparelho)*
   - [x] **ID determinístico** da ocorrência a partir de `tarefaId + referencia` (ex.: UUIDv5-like), para dois aparelhos não criarem a mesma ocorrência duas vezes depois da sync *(UUIDv5 de verdade, SHA-1 próprio conferido com vetores de referência)*
   - [x] testes: 3 dias sem abrir, virar a semana com 2/5, rodar duas vezes seguidas
   - Riscos: o ID determinístico foge da regra "UUIDv7 em tudo" (invariante 2); precisa de registro no §13 antes de implementar. *(Registrado no §13 em 2026-12-17; exceção anotada no §3.2 e no CLAUDE.md.)*
@@ -266,13 +266,13 @@
   - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
   - [ ] campo `tags[]`, edição no detalhe, filtro por tag na lista
   - Riscos: `#trabalho` já é menção de área no parser (§3.5); tag com `#` exige regra de desempate na C5.1.
-- [ ] **T2.11** Como usuário, quero **escolher o tema** (Papel e caneta, Maré, Elétrico) e o modo (sistema, claro, escuro), para deixar o app do meu jeito.
+- [~] **T2.11** Como usuário, quero **escolher o tema** (Papel e caneta, Maré, Elétrico) e o modo (sistema, claro, escuro), para deixar o app do meu jeito.
   - A troca é imediata, sem reiniciar. O modo "sistema" acompanha o claro/escuro do aparelho em tempo real.
   - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). Tema padrão no primeiro uso: **Elétrico**, com o modo seguindo o sistema.
   - Nenhum componente com cor fixa: um teste ou lint falha se aparecer cor crua fora de `design/tokens`.
-  - [ ] preferência local de tema e modo (`localStorage` do WebView, sem dependência nova), aplicada antes do primeiro desenho para não piscar
-  - [ ] tela de Ajustes com tema e modo (sistema, claro, escuro); troca só muda `data-tema`/`data-modo`
-  - [ ] script no `pnpm verificar` que falha com `#hex`, `rgb(`/`hsl(` ou cor nomeada fora de `design/tokens`
+  - [x] preferência local de tema e modo (`localStorage` do WebView, sem dependência nova), aplicada antes do primeiro desenho para não piscar *(`public/tema-inicial.js`, script síncrono no `<head>`: o CSP não aceita script embutido)*
+  - [x] tela de Ajustes com tema e modo (sistema, claro, escuro); troca só muda `data-tema`/`data-modo` *(Papel e caneta e Maré aparecem como "Chega em breve" até a D2.2)* *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] script no `pnpm verificar` que falha com `#hex`, `rgb(`/`hsl(` ou cor nomeada fora de `design/tokens` *(`scripts/verificar-cores.mjs`, também na CI)*
   - Camada: `apps/app`, `design/tokens`
   - Riscos: depende da D2.2 para Papel e caneta e Maré; sem eles, a T2.11 fecha com o Elétrico e os outros entram quando os tokens chegarem.
 - [~] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
@@ -288,10 +288,10 @@
   - [x] `packages/dominio`: regras de área (padrão não arquiva, sempre uma ativa, cor só de `cor.area.*`, apelidos únicos entre áreas ativas) *(nome e apelidos juntos: nenhum termo repete o de outra área ativa, comparando sem `#`, acento e caixa, porque o parser reconhece os dois)*
   - [x] operações: criar, renomear, trocar cor, apelidos, arquivar, desarquivar; trocar a área padrão em `configuracao` *(`apps/app/src/dados/areas.ts`; sem tela ainda)*
   - [x] item com área desconhecida aparece na área padrão, sem mudar o dado gravado (teste de domínio)
-  - [ ] estado do filtro (Tudo ou uma área) como preferência local, global entre telas
-  - [ ] componente filtro no topo, marcador de área (nome ou ícone, não só cor) nos itens, seletor de área no detalhe e na criação
-  - [ ] aviso "Salvo em <área>" com atalho, quando o filtro esconde o item recém-salvo
-  - [ ] tela de áreas em Ajustes
+  - [x] estado do filtro (Tudo ou uma área) como preferência local, global entre telas *(`preferencia_local`, chave `filtro_area`; filtro numa área arquivada vale Tudo)*
+  - [x] componente filtro no topo, marcador de área (nome ou ícone, não só cor) nos itens, seletor de área no detalhe e na criação *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] aviso "Salvo em <área>" com atalho, quando o filtro esconde o item recém-salvo *("Ver" abre o detalhe)*
+  - [x] tela de áreas em Ajustes *(criar, renomear, cor, apelidos, arquivar, desarquivar e área padrão)* *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - Camada: `packages/dominio`, `apps/app`
   - Notas: o teste de dois aparelhos depende da sync (Y3.4); nesta sprint, só o teste da semente com IDs fixos (já existe desde a F1.3). O teste do lembrete vale a partir da A4.4.
 

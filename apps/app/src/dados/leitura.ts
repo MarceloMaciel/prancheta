@@ -17,13 +17,18 @@ import {
 import type { HlcTexto } from "@prancheta/sync";
 import { abrirBanco } from "./banco";
 
-export async function lerAparelhoId(): Promise<string | undefined> {
+/** Preferência deste aparelho (fora da sync). */
+export async function lerPreferenciaLocal(chave: string): Promise<string | undefined> {
   const db = await abrirBanco();
   const [linha] = await db.select<{ valor: string }[]>(
     `SELECT valor FROM ${TABELA_PREFERENCIA_LOCAL} WHERE chave = ?1`,
-    [PREFERENCIA_APARELHO_ID],
+    [chave],
   );
   return linha?.valor;
+}
+
+export function lerAparelhoId(): Promise<string | undefined> {
+  return lerPreferenciaLocal(PREFERENCIA_APARELHO_ID);
 }
 
 /**

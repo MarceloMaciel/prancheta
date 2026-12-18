@@ -124,6 +124,36 @@ describe("edicao", () => {
   });
 });
 
+describe("edicao de quando, prazo e ordem", () => {
+  it("troca e tira o quando", () => {
+    expect(edicao(tarefa(), { quando: "semana" })).toEqual({ quando: "semana" });
+    expect(edicao(tarefa(), { quando: null })).toEqual({ quando: null });
+    expect(edicao(tarefa(), { quando: "hoje" })).toBeNull();
+  });
+
+  it("recusa quando fora da lista", () => {
+    expect(() => edicao(tarefa(), { quando: "amanha" as never })).toThrow(TypeError);
+  });
+
+  it("prazo: data sem hora, ou nulo para tirar", () => {
+    expect(edicao(tarefa(), { prazo: "2026-12-18" })).toEqual({ prazo: "2026-12-18" });
+    expect(edicao(tarefa({ prazo: "2026-12-18" }), { prazo: null })).toEqual({ prazo: null });
+    expect(edicao(tarefa({ prazo: "2026-12-18" }), { prazo: "2026-12-18" })).toBeNull();
+  });
+
+  it("recusa prazo que não é data", () => {
+    for (const prazo of ["2026-02-30", "18/12/2026", "2026-12-18T10:00"]) {
+      expect(() => edicao(tarefa(), { prazo })).toThrow(ErroDominio);
+    }
+  });
+
+  it("ordem: só chave válida", () => {
+    const nova = chaveEntre("a0", null);
+    expect(edicao(tarefa(), { ordem: nova })).toEqual({ ordem: nova });
+    expect(() => edicao(tarefa(), { ordem: "" })).toThrow(TypeError);
+  });
+});
+
 describe("concluir, desfazer e apagar", () => {
   it("concluir marca a hora e desfazer limpa", () => {
     expect(conclusao(tarefa(), AGORA)).toEqual({ concluida_em: AGORA });

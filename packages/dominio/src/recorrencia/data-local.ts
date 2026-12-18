@@ -54,6 +54,11 @@ export function somarDias(data: DataLocal, dias: number): DataLocal {
   return deUtc(utc(data) + dias * DIA_MS);
 }
 
+/** Dias de `de` até `ate` (negativo se `ate` vem antes). */
+export function diasEntre(de: DataLocal, ate: DataLocal): number {
+  return Math.round((utc(ate) - utc(de)) / DIA_MS);
+}
+
 export function diaDaSemana(data: DataLocal): DiaSemana {
   const domingoZero = new Date(utc(data)).getUTCDay();
   return (domingoZero === 0 ? 7 : domingoZero) as DiaSemana;
