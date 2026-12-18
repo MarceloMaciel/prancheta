@@ -305,6 +305,15 @@
   - [x] interface: o aviso "Desfazer" ganha "+ nota", que abre um campo curto; a nota aparece no detalhe da tarefa concluída *(o aviso não some enquanto o campo está aberto; "Nota guardada · Ver" abre o detalhe, que mostra e edita a nota e tem "Reabrir"; nas recorrentes, "Nota da última vez". Código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
   - Camada: `packages/dominio`, `apps/app`
   - Riscos: depende do ID determinístico da ocorrência (T2.8); se a T2.8 atrasar, a T2.13 vai junto.
+  - Limitação aceita (§13, 2026-12-18): nas recorrentes `apos_conclusao` e `frequencia`, desfazer apaga a conclusão e concluir de novo é outra conclusão, sem a nota anterior. O critério "concluir de novo a mostra outra vez" vale por inteiro para a avulsa e a `data_fixa`.
+  - *(Revisão de 2026-12-18: corrigido em `876066e` que dar repetição a uma avulsa concluída a tirava das listas.)*
+  - **Pendências da revisão (2026-12-18), para a próxima iteração:**
+  - [ ] depois de guardar a nota, o aviso "Nota guardada · Ver" substitui o que tinha "Desfazer"; na recorrente não sobra como desfazer. Manter o "Desfazer" no aviso da nota (ou juntar os dois) *(`apps/app/src/App.tsx`)*
+  - [ ] o campo da nota fica dentro da região `aria-live` do aviso; conferir no TalkBack se ele lê cada letra digitada e, se ler, tirar o formulário da região anunciada *(`componentes/Aviso.tsx`)*
+  - [ ] `listarOcorrenciasDeRecorrentes("todos")` passou a ler as ocorrências de todas as tarefas, inclusive avulsas concluídas há muito tempo: cresce sem limite e o nome engana. Renomear e limitar (ex.: só as `unica` de tarefas ainda concluídas e as das recorrentes) *(`dados/leitura.ts`)*
+  - [ ] `gravarJuntas` (tarefa e ocorrência numa transação) sem teste próprio: cobrir a divisão do lote por escrita e a conferência de "não encontrado", com o SQLite do Node, como em `packages/sync` *(`dados/escrita.ts`)*
+  - [ ] rodar o `/code-review` sobre a T2.13 (mexe na camada de escrita usada pela sync)
+  - [ ] conferir no desktop e no aparelho: concluir avulsa → "+ nota" → guardar → "Ver" mostra a nota e "Reabrir"; reabrir e concluir de novo mostra "Ver nota"; recorrente mostra "Nota da última vez"; avulsa concluída não deixa mudar a repetição
 
 ---
 
