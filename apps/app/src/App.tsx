@@ -5,7 +5,9 @@ import type { Tarefa } from "@prancheta/dominio";
 import { useCallback, useEffect, useState } from "react";
 import { type InfoAparelho, infoDoAparelho } from "./dados/escrita";
 import { listarTarefas } from "./dados/leitura";
+import { garantirOcorrencias } from "./dados/ocorrencias";
 import { apagarTarefa, concluirTarefa, criarTarefa, desfazerConclusao } from "./dados/tarefas";
+import { acompanharViradaDoDia } from "./dados/virada-do-dia";
 
 export function App() {
   const [info, setInfo] = useState<InfoAparelho>();
@@ -22,8 +24,16 @@ export function App() {
     }
   }, []);
 
+  // T2.8: ocorrências em dia ao abrir o app e ao virar o dia com ele aberto.
   useEffect(() => {
-    void recarregar();
+    // Se a garantia falhar, a lista carrega mesmo assim; o erro aparece depois do recarregar.
+    const emDia = () =>
+      garantirOcorrencias().then(recarregar, async (e: unknown) => {
+        await recarregar();
+        setErro(e instanceof Error ? e.message : String(e));
+      });
+    void emDia();
+    return acompanharViradaDoDia(() => void emDia());
   }, [recarregar]);
 
   const acao = (fazer: () => Promise<unknown>) => async () => {

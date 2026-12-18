@@ -69,3 +69,9 @@ export function dataLocalDe(instante: number): DataLocal {
   const d = new Date(instante);
   return montarData(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
+
+/** Milissegundos até a próxima meia-noite local (o começo do dia seguinte no fuso do aparelho). */
+export function msAteOProximoDia(instante: number): number {
+  const d = new Date(instante);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - instante;
+}

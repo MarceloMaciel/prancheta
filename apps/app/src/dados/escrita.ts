@@ -68,9 +68,11 @@ function gravar(montar: (ctx: ContextoEscrita) => ComandoSql[]): Promise<number[
   return vez;
 }
 
-/** Cria um item novo (ID UUIDv7) com os campos dados. Devolve o ID. */
-export async function criar(entidade: string, campos: Mudancas): Promise<string> {
-  const id = uuidv7();
+/**
+ * Cria um item novo com os campos dados. Devolve o ID. O ID é UUIDv7, a não ser que venha um
+ * determinístico (ocorrência que o app cria sozinho, T2.8).
+ */
+export async function criar(entidade: string, campos: Mudancas, id: string = uuidv7()): Promise<string> {
   await gravar((ctx) => montarLoteCriacao(entidade, id, campos, ctx));
   return id;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ErroDominio } from "../erros";
-import { proximaDataFixa } from "./data-fixa";
-import { dataLocalDe, diaDaSemana, diaNoMes, ehDataLocal, somarDias } from "./data-local";
+import { dataFixaAnterior, proximaDataFixa } from "./data-fixa";
+import { dataLocalDe, diaDaSemana, diaNoMes, ehDataLocal, msAteOProximoDia, somarDias } from "./data-local";
 import { type RecorrenciaDataFixa, type RegraDataFixa, validarRecorrencia } from "./formato";
 
 const fixa = (regra: RegraDataFixa, extra: Partial<RecorrenciaDataFixa> = {}): RecorrenciaDataFixa => ({
@@ -44,6 +44,14 @@ describe("datas locais", () => {
     expect(dataLocalDe(Date.UTC(2026, 2, 8, 5, 0))).toBe("2026-03-08"); // 00:00 EST
     expect(dataLocalDe(Date.UTC(2026, 2, 9, 3, 59))).toBe("2026-03-08"); // 23:59 EDT
     expect(dataLocalDe(Date.UTC(2026, 2, 9, 4, 0))).toBe("2026-03-09"); // 00:00 EDT
+  });
+});
+
+describe("msAteOProximoDia (TZ do teste: America/New_York)", () => {
+  it("conta até a meia-noite local, inclusive no dia de 23 horas", () => {
+    expect(msAteOProximoDia(Date.UTC(2026, 11, 17, 4, 59))).toBe(60_000); // 23:59 EST
+    // 2026-03-08 tem 23 horas: da meia-noite (05:00 UTC) até a próxima (04:00 UTC do dia 9).
+    expect(msAteOProximoDia(Date.UTC(2026, 2, 8, 5, 0))).toBe(23 * 3_600_000);
   });
 });
 
@@ -169,5 +177,49 @@ describe("proximaDataFixa", () => {
     expect(proximaDataFixa(rec, "2026-12-01")).toBe("2026-12-21");
     expect(proximaDataFixa(rec, "2027-01-04")).toBe("2027-01-04");
     expect(proximaDataFixa(rec, "2027-01-05")).toBeNull();
+  });
+});
+
+describe("dataFixaAnterior", () => {
+  it("diária: o próprio dia", () => {
+    expect(dataFixaAnterior(fixa({ freq: "diaria" }), "2026-12-17")).toBe("2026-12-17");
+  });
+
+  it("semanal: o último dia marcado, inclusive hoje", () => {
+    const segQuaSex = fixa({ freq: "semanal", dias: [1, 3, 5] });
+    expect(dataFixaAnterior(segQuaSex, "2026-12-16")).toBe("2026-12-16"); // quarta
+    expect(dataFixaAnterior(segQuaSex, "2026-12-17")).toBe("2026-12-16"); // quinta → quarta
+    expect(dataFixaAnterior(segQuaSex, "2026-12-14")).toBe("2026-12-14"); // segunda
+    expect(dataFixaAnterior(segQuaSex, "2026-12-13")).toBe("2026-12-11"); // domingo → sexta
+  });
+
+  it("mensal dia 10: a deste mês ou a do anterior, atravessando o ano", () => {
+    const dia10 = fixa({ freq: "mensal", dia: 10 });
+    expect(dataFixaAnterior(dia10, "2026-12-12")).toBe("2026-12-10");
+    expect(dataFixaAnterior(dia10, "2027-01-09")).toBe("2026-12-10");
+  });
+
+  it("mensal dia 31 e último dia em mês curto", () => {
+    expect(dataFixaAnterior(fixa({ freq: "mensal", dia: 31 }), "2027-03-15")).toBe("2027-02-28");
+    expect(dataFixaAnterior(fixa({ freq: "mensal", dia: "ultimo" }), "2026-03-30")).toBe("2026-02-28");
+  });
+
+  it("anual", () => {
+    const aniversario = fixa({ freq: "anual", mes: 3, dia: 15 });
+    expect(dataFixaAnterior(aniversario, "2027-03-14")).toBe("2026-03-15");
+    expect(dataFixaAnterior(aniversario, "2027-03-15")).toBe("2027-03-15");
+  });
+
+  it("antes da primeira ocorrência: null", () => {
+    const rec = fixa({ freq: "mensal", dia: 10 }, { inicio: "2026-12-11" });
+    expect(dataFixaAnterior(rec, "2027-01-09")).toBeNull();
+    expect(dataFixaAnterior(rec, "2027-01-10")).toBe("2027-01-10");
+  });
+
+  it("depois do término continua sendo a última", () => {
+    const porData = fixa({ freq: "diaria" }, { inicio: "2026-12-17", termino: { ate: "2026-12-23" } });
+    expect(dataFixaAnterior(porData, "2027-02-01")).toBe("2026-12-23");
+    const porVezes = fixa({ freq: "semanal", dias: [1] }, { inicio: "2026-12-16", termino: { vezes: 3 } });
+    expect(dataFixaAnterior(porVezes, "2027-03-01")).toBe("2027-01-04");
   });
 });

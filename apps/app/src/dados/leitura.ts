@@ -105,3 +105,32 @@ export async function listarOcorrencias(tarefaId: string): Promise<Ocorrencia[]>
   );
   return linhas.map(ocorrenciaDaLinha);
 }
+
+/**
+ * Todas as ocorrências (apagadas e arquivadas incluídas) das tarefas de data fixa não apagadas,
+ * agrupadas por tarefa. É o que `garantirOcorrenciaAtual` precisa para saber o que já existe.
+ */
+export async function listarOcorrenciasDeDataFixa(): Promise<Map<string, Ocorrencia[]>> {
+  const db = await abrirBanco();
+  const linhas = await db.select<LinhaOcorrencia[]>(
+    "SELECT o.id, o.tarefa_id, o.referencia, o.concluida_em, o.arquivada_em, o.apagado_em FROM ocorrencia o " +
+      "JOIN tarefa t ON t.id = o.tarefa_id " +
+      "WHERE t.apagado_em IS NULL AND json_extract(t.recorrencia, '$.tipo') = 'data_fixa'",
+  );
+  const porTarefa = new Map<string, Ocorrencia[]>();
+  for (const linha of linhas) {
+    const o = ocorrenciaDaLinha(linha);
+    porTarefa.set(o.tarefaId, [...(porTarefa.get(o.tarefaId) ?? []), o]);
+  }
+  return porTarefa;
+}
+
+/** Todas as ocorrências de uma tarefa, em qualquer estado. */
+export async function listarTodasOcorrencias(tarefaId: string): Promise<Ocorrencia[]> {
+  const db = await abrirBanco();
+  const linhas = await db.select<LinhaOcorrencia[]>(
+    `SELECT ${COLUNAS_OCORRENCIA} FROM ocorrencia WHERE tarefa_id = ?1`,
+    [tarefaId],
+  );
+  return linhas.map(ocorrenciaDaLinha);
+}

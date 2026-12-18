@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ErroDominio } from "./erros";
 import { AREA_PESSOAL_ID, ESPACO_PADRAO_ID } from "./esquema";
 import {
+  type AjusteOcorrencias,
   concluiPorOcorrencia,
+  conclusaoDataFixa,
   desfazerOcorrencia,
   diasFeitos,
+  garantirOcorrenciaAtual,
+  idDaOcorrencia,
+  modoDeConclusao,
   novaConclusao,
   type Ocorrencia,
   ocorrenciaDaLinha,
@@ -17,6 +22,8 @@ import { conclusao, type Tarefa } from "./tarefa";
 const AGORA = 1_765_584_000_000;
 const ESCOVA = { tipo: "apos_conclusao", intervalo: 3, unidade: "mes" } as const;
 const LOUCA = { tipo: "frequencia", meta: 5, periodo: "semana" } as const;
+const CONTA = { tipo: "data_fixa", inicio: "2026-01-01", regra: { freq: "mensal", dia: 10 } } as const;
+const LOUCA_DIARIA = { tipo: "data_fixa", inicio: "2026-01-01", regra: { freq: "diaria" } } as const;
 
 const tarefa = (mudar: Partial<Tarefa> = {}): Tarefa => ({
   id: "0193a1b2-0000-7000-8000-0000000000aa",
@@ -89,7 +96,10 @@ describe("ultimaVez", () => {
     const antes = ocorrencia("2026-09-17");
     const nova = ocorrencia("2026-12-17");
     expect(proximaAposConclusao(ESCOVA, ultimaVez([antes, nova]))).toBe("2027-03-17");
-    const desfeita = { ...nova, ...{ apagadoEm: desfazerOcorrencia(nova, AGORA)?.apagado_em as number } };
+    const desfeita = {
+      ...nova,
+      ...{ apagadoEm: desfazerOcorrencia(tarefa(), nova, AGORA)?.apagado_em as number },
+    };
     expect(proximaAposConclusao(ESCOVA, ultimaVez([antes, desfeita]))).toBe("2026-12-17");
   });
 });
@@ -124,21 +134,21 @@ describe("novaConclusao", () => {
 
 describe("desfazerOcorrencia", () => {
   it("apaga logicamente; de novo não muda nada", () => {
-    expect(desfazerOcorrencia(ocorrencia("2026-12-17"), AGORA)).toEqual({ apagado_em: AGORA });
-    expect(desfazerOcorrencia(ocorrencia("2026-12-17", { apagadoEm: AGORA }), AGORA + 1)).toBeNull();
+    expect(desfazerOcorrencia(tarefa(), ocorrencia("2026-12-17"), AGORA)).toEqual({ apagado_em: AGORA });
+    expect(
+      desfazerOcorrencia(tarefa(), ocorrencia("2026-12-17", { apagadoEm: AGORA }), AGORA + 1),
+    ).toBeNull();
   });
 });
 
 describe("conclusão da tarefa após conclusão", () => {
-  it("apos_conclusao e frequencia se concluem por ocorrência; avulsa e data fixa, não (ainda)", () => {
-    expect(concluiPorOcorrencia(tarefa())).toBe(true);
-    expect(concluiPorOcorrencia(tarefa({ recorrencia: LOUCA }))).toBe(true);
+  it("modo de conclusão por tipo de recorrência", () => {
+    expect(modoDeConclusao(tarefa())).toBe("nova_ocorrencia");
+    expect(modoDeConclusao(tarefa({ recorrencia: LOUCA }))).toBe("nova_ocorrencia");
+    expect(modoDeConclusao(tarefa({ recorrencia: CONTA }))).toBe("ocorrencia_da_data");
+    expect(modoDeConclusao(tarefa({ recorrencia: null }))).toBe("tarefa");
+    expect(concluiPorOcorrencia(tarefa({ recorrencia: CONTA }))).toBe(true);
     expect(concluiPorOcorrencia(tarefa({ recorrencia: null }))).toBe(false);
-    expect(
-      concluiPorOcorrencia(
-        tarefa({ recorrencia: { tipo: "data_fixa", inicio: "2026-01-01", regra: { freq: "diaria" } } }),
-      ),
-    ).toBe(false);
   });
 
   it("frequência: a tarefa não fica concluída e a conclusão vira ocorrência do dia", () => {
@@ -227,5 +237,155 @@ describe("progressoFrequencia", () => {
       feitas: 2,
       meta: 2,
     });
+  });
+});
+
+describe("garantirOcorrenciaAtual (T2.8)", () => {
+  /** Aplica o ajuste numa lista em memória, como o banco faria. */
+  function aplicar(lista: Ocorrencia[], ajuste: AjusteOcorrencias): Ocorrencia[] {
+    const nova = lista.map((o) => {
+      const a = ajuste.alterar.find((x) => x.id === o.id);
+      return a ? { ...o, arquivadaEm: (a.campos.arquivada_em as number) ?? o.arquivadaEm } : o;
+    });
+    if (ajuste.criar) {
+      nova.push({
+        id: ajuste.criar.id,
+        tarefaId: ajuste.criar.campos.tarefa_id as string,
+        referencia: ajuste.criar.campos.referencia as string,
+        concluidaEm: null,
+        arquivadaEm: null,
+        apagadoEm: null,
+      });
+    }
+    return nova;
+  }
+
+  const pendentes = (lista: Ocorrencia[]) =>
+    lista.filter((o) => o.arquivadaEm === null && o.concluidaEm === null);
+  const louca = tarefa({ titulo: "Lavar a louça", recorrencia: LOUCA_DIARIA });
+
+  it("3 dias sem abrir mostram uma louça, e não três", () => {
+    let lista = aplicar([], garantirOcorrenciaAtual(louca, [], "2026-12-14", AGORA));
+    expect(pendentes(lista).map((o) => o.referencia)).toEqual(["2026-12-14"]);
+    lista = aplicar(lista, garantirOcorrenciaAtual(louca, lista, "2026-12-17", AGORA));
+    expect(pendentes(lista).map((o) => o.referencia)).toEqual(["2026-12-17"]);
+    expect(lista.find((o) => o.referencia === "2026-12-14")?.arquivadaEm).toBe(AGORA);
+    expect(lista).toHaveLength(2); // os dias 15 e 16 nunca foram criados
+  });
+
+  it("rodar duas vezes seguidas não muda nada na segunda", () => {
+    const lista = aplicar([], garantirOcorrenciaAtual(louca, [], "2026-12-17", AGORA));
+    expect(garantirOcorrenciaAtual(louca, lista, "2026-12-17", AGORA + 1)).toEqual({
+      criar: null,
+      alterar: [],
+    });
+  });
+
+  it("ID determinístico: dois aparelhos criam a mesma ocorrência", () => {
+    const a = garantirOcorrenciaAtual(louca, [], "2026-12-17", AGORA);
+    const b = garantirOcorrenciaAtual(louca, [], "2026-12-17", AGORA + 999);
+    expect(a.criar?.id).toBe(b.criar?.id);
+    expect(a.criar?.id).toBe(idDaOcorrencia(louca.id, "2026-12-17"));
+    expect(a.criar?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("conta de luz: a do dia 10 continua até a próxima chegar", () => {
+    const conta = tarefa({ titulo: "Conta de luz", recorrencia: CONTA });
+    let lista = aplicar([], garantirOcorrenciaAtual(conta, [], "2026-12-12", AGORA));
+    expect(pendentes(lista).map((o) => o.referencia)).toEqual(["2026-12-10"]);
+    expect(garantirOcorrenciaAtual(conta, lista, "2027-01-09", AGORA)).toEqual({ criar: null, alterar: [] });
+    lista = aplicar(lista, garantirOcorrenciaAtual(conta, lista, "2027-01-10", AGORA));
+    expect(pendentes(lista).map((o) => o.referencia)).toEqual(["2027-01-10"]);
+  });
+
+  it("não arquiva as concluídas e nem cria antes da primeira data", () => {
+    const conta = tarefa({ recorrencia: { ...CONTA, inicio: "2026-12-11" } });
+    expect(garantirOcorrenciaAtual(conta, [], "2026-12-20", AGORA)).toEqual({ criar: null, alterar: [] });
+    const feita = ocorrencia("2026-12-14", { id: idDaOcorrencia(louca.id, "2026-12-14") });
+    expect(garantirOcorrenciaAtual(louca, [feita], "2026-12-17", AGORA).alterar).toEqual([]);
+  });
+
+  it("virar a semana com 2/5 na frequência não cria nem arquiva nada (a conta zera na leitura)", () => {
+    const freq = tarefa({ recorrencia: LOUCA });
+    const duas = [ocorrencia("2026-12-15"), ocorrencia("2026-12-16")];
+    expect(progressoFrequencia(LOUCA, diasFeitos(duas), "2026-12-20")).toEqual({ feitas: 2, meta: 5 });
+    expect(garantirOcorrenciaAtual(freq, duas, "2026-12-21", AGORA)).toEqual({ criar: null, alterar: [] });
+    expect(progressoFrequencia(LOUCA, diasFeitos(duas), "2026-12-21")).toEqual({ feitas: 0, meta: 5 });
+  });
+
+  it("tarefa apagada: nada a fazer", () => {
+    expect(
+      garantirOcorrenciaAtual(
+        tarefa({ recorrencia: LOUCA_DIARIA, apagadoEm: AGORA }),
+        [],
+        "2026-12-17",
+        AGORA,
+      ),
+    ).toEqual({
+      criar: null,
+      alterar: [],
+    });
+  });
+});
+
+describe("conclusaoDataFixa", () => {
+  const conta = tarefa({ titulo: "Conta de luz", recorrencia: CONTA });
+  const id10 = idDaOcorrencia(conta.id, "2026-12-10");
+  const pendente10 = ocorrencia("2026-12-10", { id: id10, concluidaEm: null });
+
+  it("conclui a ocorrência atual, já criada", () => {
+    expect(conclusaoDataFixa(conta, [pendente10], "2026-12-12", AGORA)).toEqual({
+      criar: false,
+      escrita: { id: id10, campos: { concluida_em: AGORA } },
+    });
+  });
+
+  it("cria a atual já concluída se ainda não existe", () => {
+    expect(conclusaoDataFixa(conta, [], "2026-12-12", AGORA)).toEqual({
+      criar: true,
+      escrita: { id: id10, campos: { tarefa_id: conta.id, referencia: "2026-12-10", concluida_em: AGORA } },
+    });
+  });
+
+  it("com a atual feita, adianta a próxima; com as duas feitas, nada", () => {
+    const feita10 = { ...pendente10, concluidaEm: AGORA };
+    const adiantada = conclusaoDataFixa(conta, [feita10], "2026-12-12", AGORA);
+    expect(adiantada?.escrita.campos).toMatchObject({ referencia: "2027-01-10" });
+    const feita01 = ocorrencia("2027-01-10", { id: idDaOcorrencia(conta.id, "2027-01-10") });
+    expect(conclusaoDataFixa(conta, [feita10, feita01], "2026-12-12", AGORA)).toBeNull();
+    // Em 10/jan, a ocorrência adiantada já existe concluída: garantir não cria outra.
+    expect(garantirOcorrenciaAtual(conta, [feita10, feita01], "2027-01-10", AGORA)).toEqual({
+      criar: null,
+      alterar: [],
+    });
+  });
+
+  it("antes da primeira data, conclui a primeira", () => {
+    const futura = tarefa({ recorrencia: { ...CONTA, inicio: "2026-12-11" } });
+    expect(conclusaoDataFixa(futura, [], "2026-12-20", AGORA)?.escrita.campos).toMatchObject({
+      referencia: "2027-01-10",
+    });
+  });
+
+  it("desfazer limpa a conclusão e a mesma linha volta a valer", () => {
+    const feita10 = { ...pendente10, concluidaEm: AGORA };
+    expect(desfazerOcorrencia(conta, feita10, AGORA)).toEqual({ concluida_em: null });
+    expect(desfazerOcorrencia(conta, pendente10, AGORA)).toBeNull();
+    expect(conclusaoDataFixa(conta, [pendente10], "2026-12-12", AGORA)?.escrita.id).toBe(id10);
+  });
+
+  it("concluir de novo uma linha arquivada desarquiva", () => {
+    const arquivada = { ...pendente10, arquivadaEm: AGORA - 1 };
+    expect(conclusaoDataFixa(conta, [arquivada], "2026-12-12", AGORA)?.escrita.campos).toEqual({
+      concluida_em: AGORA,
+      arquivada_em: null,
+    });
+  });
+
+  it("a tarefa de data fixa em si nunca fica concluída", () => {
+    expect(() => conclusao(conta, AGORA)).toThrow(TypeError);
+    expect(() => novaConclusao(conta, { feitaEm: "2026-12-12", hoje: "2026-12-12", agora: AGORA })).toThrow(
+      TypeError,
+    );
   });
 });

@@ -250,13 +250,13 @@
   - [ ] progresso "3/5" na lista (o Hoje chega na H5.1) *(conta pronta no domínio; falta a interface, dia 5)*
   - ~~Dúvida: a semana começa na segunda?~~ Segunda, fixo no MVP (ISO 8601), como proposto.
   - ~~Dúvida: com "toda conclusão gera uma ocorrência" (T2.13), o 3/5 são três ocorrências no mesmo período. Como isso convive com o ID determinístico por `tarefaId + referencia` da T2.8?~~ Decidido na T2.6 (§13, 2026-12-17): cada conclusão da frequência é uma ocorrência com UUIDv7 e `referencia` = dia em que foi feita; o 3/5 conta as concluídas do período na leitura.
-- [ ] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
+- [~] **T2.8** Como procrastinador, quero que **recorrências perdidas não acumulem**, para não me sentir soterrado.
   - Teste: ficar 3 dias sem abrir o app mostra uma louça, e não três.
-  - [ ] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual
-  - [ ] rodar ao abrir o app e ao virar o dia com o app aberto
-  - [ ] **ID determinístico** da ocorrência a partir de `tarefaId + referencia` (ex.: UUIDv5-like), para dois aparelhos não criarem a mesma ocorrência duas vezes depois da sync
-  - [ ] testes: 3 dias sem abrir, virar a semana com 2/5, rodar duas vezes seguidas
-  - Riscos: o ID determinístico foge da regra "UUIDv7 em tudo" (invariante 2); precisa de registro no §13 antes de implementar.
+  - [x] `garantirOcorrenciaAtual(tarefa, agora)` idempotente: arquiva em silêncio (`arquivadaEm`) as ocorrências passadas não feitas e cria só a atual *(só a `data_fixa` tem ocorrência pendente; a atual vale até a próxima data chegar, decisão de 2026-12-17; concluir a data fixa conclui a atual ou adianta a próxima)*
+  - [ ] rodar ao abrir o app e ao virar o dia com o app aberto *(ligado em `App.tsx` com `garantirOcorrencias` e `acompanharViradaDoDia`, que também confere ao voltar ao primeiro plano; falta conferir no desktop e no aparelho)*
+  - [x] **ID determinístico** da ocorrência a partir de `tarefaId + referencia` (ex.: UUIDv5-like), para dois aparelhos não criarem a mesma ocorrência duas vezes depois da sync *(UUIDv5 de verdade, SHA-1 próprio conferido com vetores de referência)*
+  - [x] testes: 3 dias sem abrir, virar a semana com 2/5, rodar duas vezes seguidas
+  - Riscos: o ID determinístico foge da regra "UUIDv7 em tudo" (invariante 2); precisa de registro no §13 antes de implementar. *(Registrado no §13 em 2026-12-17; exceção anotada no §3.2 e no CLAUDE.md.)*
 - [ ] **T2.9** Como procrastinador, quero **adiar** uma tarefa e, a partir do 3º adiamento, receber uma sugestão gentil (quebrar, mover para Algum dia ou apagar).
   - [ ] ação "Adiar": Hoje → amanhã (continua Hoje no dia seguinte), Esta semana → próxima semana; incrementa `adiamentos`
   - [ ] no 3º adiamento, cartão gentil com: quebrar, mover para Algum dia, apagar, ou "só adiar"

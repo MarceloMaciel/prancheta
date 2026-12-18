@@ -24,7 +24,7 @@ Tauri 2 + TypeScript + React, SQLite, plugins Kotlin no Android, libsodium. Mono
 ## Invariantes (nunca violar)
 
 1. Toda escrita de dados passa pela camada de operações com HLC; nada de SQL de escrita direto.
-2. Apagar é lógico (`apagadoEm`). IDs são UUIDv7.
+2. Apagar é lógico (`apagadoEm`). IDs são UUIDv7 (exceção: ocorrências criadas pelo app, UUIDv5 determinístico, arquitetura §13).
 3. Um aparelho nunca escreve nem apaga arquivos de outro aparelho no destino de sync.
 4. Segredos só no keystore do sistema; nunca em código, banco, arquivo ou log. Conteúdo do usuário nunca em log.
 5. Nenhuma rede além dos destinos configurados pelo usuário. Zero telemetria.

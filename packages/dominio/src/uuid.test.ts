@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criarGeradorUuidV7, ehUuidV7, timestampDoUuidV7, uuidv7 } from "./uuid";
+import { criarGeradorUuidV7, ehUuidV7, sha1, timestampDoUuidV7, uuidv5, uuidv7 } from "./uuid";
 
 describe("uuidv7", () => {
   it("tem versão 7, variante RFC e o formato canônico", () => {
@@ -37,5 +37,32 @@ describe("uuidv7", () => {
   it("recusa o que não é UUIDv7", () => {
     expect(ehUuidV7(crypto.randomUUID())).toBe(false);
     expect(() => timestampDoUuidV7("xyz")).toThrow();
+  });
+});
+
+describe("uuidv5", () => {
+  const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  const ascii = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+
+  it("SHA-1 confere com vetores conhecidos (bloco único e vários blocos)", () => {
+    expect(hex(sha1(ascii("abc")))).toBe("a9993e364706816aba3e25717850c26c9cd0d89d");
+    expect(hex(sha1(ascii("a".repeat(1000))))).toBe("291e9a6c66994949b57ba5e650361e98fc36b1ba");
+  });
+
+  it("confere com a implementação de referência (Python uuid.uuid5)", () => {
+    expect(uuidv5("6ba7b810-9dad-11d1-80b4-00c04fd430c8", "python.org")).toBe(
+      "886313e1-3b8a-5372-9b90-0c9aee199e5d",
+    );
+  });
+
+  it("mesma entrada, mesmo ID; entrada diferente, ID diferente", () => {
+    const ns = "6441e667-c35e-4836-bc12-8a30525b173a";
+    expect(uuidv5(ns, "x")).toBe(uuidv5(ns, "x"));
+    expect(uuidv5(ns, "x")).not.toBe(uuidv5(ns, "y"));
+  });
+
+  it("recusa namespace inválido e nome fora do ASCII", () => {
+    expect(() => uuidv5("nao-e-uuid", "x")).toThrow(TypeError);
+    expect(() => uuidv5("6441e667-c35e-4836-bc12-8a30525b173a", "ação")).toThrow(TypeError);
   });
 });
