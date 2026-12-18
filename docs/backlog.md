@@ -233,11 +233,12 @@
 - [ ] **T2.4** Como usuário, quero dar **prazo** a uma tarefa, para saber o limite.
   - [ ] campo `prazo` (data, sem hora) no detalhe; exibição relativa ("sexta", "amanhã")
   - [ ] prazo vencido usa `cor.atraso-suave`, nunca vermelho; teste de componente garante isso
-- [ ] **T2.5** Como usuário, quero tarefas **recorrentes de data fixa** (conta de luz todo dia 10).
-  - [ ] formato de `recorrencia` (JSON) com os 3 tipos, validado no domínio
-  - [ ] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local
-  - [ ] decidir: subconjunto próprio vs. biblioteca `rrule` (registrar no §13). Recomendação: subconjunto próprio, reaproveitado na A4.2, sem dependência nova
-  - [ ] o formato JSON já reserva **término** (número de vezes ou data) e **vários horários no dia** (lista ou intervalo em horas), sem implementar: chegam na A4.8 (arquitetura §3.3)
+- [~] **T2.5** Como usuário, quero tarefas **recorrentes de data fixa** (conta de luz todo dia 10).
+  - [x] formato de `recorrencia` (JSON) com os 3 tipos, validado no domínio *(`validarRecorrencia`; a edição da tarefa já aceita `recorrencia`)*
+  - [x] `data_fixa`: subconjunto de RRULE (diária, semanal com dias, mensal dia N ou último dia, anual), com a próxima data em hora local *(`proximaDataFixa`; dia 31 em mês curto cai no último dia)*
+  - [x] decidir: subconjunto próprio vs. biblioteca `rrule` (registrar no §13). Recomendação: subconjunto próprio, reaproveitado na A4.2, sem dependência nova *(subconjunto próprio, 2026-12-17)*
+  - [x] o formato JSON já reserva **término** (número de vezes ou data) e **vários horários no dia** (lista ou intervalo em horas), sem implementar: chegam na A4.8 (arquitetura §3.3) *(o término já vale para as datas; os horários só são validados)*
+  - [ ] interface: editor Repetir no detalhe (dia 5, junto da T2.6–T2.9)
   - Camada: `packages/dominio/src/recorrencia`
   - Riscos: fuso, horário de verão e dia 31 em mês curto; testes com datas fixas.
 - [ ] **T2.6** Como usuário, quero tarefas **recorrentes após conclusão** (trocar escova 3 meses depois).

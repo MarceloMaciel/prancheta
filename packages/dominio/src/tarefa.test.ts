@@ -108,6 +108,16 @@ describe("edicao", () => {
     expect(edicao(tarefa({ notas: "algo" }), { notas: "  " })).toEqual({ notas: null });
   });
 
+  it("recorrência: valida, normaliza e só grava se mudar", () => {
+    const dia10 = { tipo: "data_fixa", inicio: "2026-12-17", regra: { freq: "mensal", dia: 10 } } as const;
+    expect(edicao(tarefa(), { recorrencia: dia10 })).toEqual({ recorrencia: dia10 });
+    expect(edicao(tarefa({ recorrencia: dia10 }), { recorrencia: { ...dia10 } })).toBeNull();
+    expect(edicao(tarefa({ recorrencia: dia10 }), { recorrencia: null })).toEqual({ recorrencia: null });
+    expect(() => edicao(tarefa(), { recorrencia: { ...dia10, regra: { freq: "mensal", dia: 0 } } })).toThrow(
+      ErroDominio,
+    );
+  });
+
   it("recusa título vazio e tarefa apagada", () => {
     expect(() => edicao(tarefa(), { titulo: "" })).toThrow(ErroDominio);
     expect(() => edicao(tarefa({ apagadoEm: AGORA }), { titulo: "x" })).toThrow(ErroDominio);

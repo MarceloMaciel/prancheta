@@ -6,6 +6,7 @@
 import { ErroDominio } from "./erros";
 import { ESPACO_PADRAO_ID } from "./esquema";
 import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
+import { type Recorrencia, validarRecorrencia } from "./recorrencia";
 import { ehUuidV7, type Uuid } from "./uuid";
 
 export const QUANDO = ["hoje", "semana", "algum_dia"] as const;
@@ -52,7 +53,7 @@ export interface LinhaTarefa {
 
 /** Campos a gravar numa escrita de tarefa, com os nomes das colunas. */
 export type CamposTarefa = Partial<
-  Record<keyof Omit<LinhaTarefa, "id">, string | number | null | readonly unknown[]>
+  Record<keyof Omit<LinhaTarefa, "id">, string | number | null | readonly unknown[] | Recorrencia>
 >;
 
 export function tarefaDaLinha(linha: LinhaTarefa): Tarefa {
@@ -122,6 +123,8 @@ export interface EdicaoTarefa {
   titulo?: string;
   notas?: string | null;
   areaId?: Uuid;
+  /** `null` tira a repetição. */
+  recorrencia?: Recorrencia | null;
 }
 
 function exigirNaoApagada(tarefa: Tarefa): void {
@@ -143,6 +146,10 @@ export function edicao(tarefa: Tarefa, mudancas: EdicaoTarefa): CamposTarefa | n
   if (mudancas.areaId !== undefined) {
     const areaId = validarArea(mudancas.areaId);
     if (areaId !== tarefa.areaId) campos.area_id = areaId;
+  }
+  if (mudancas.recorrencia !== undefined) {
+    const recorrencia = mudancas.recorrencia === null ? null : validarRecorrencia(mudancas.recorrencia);
+    if (JSON.stringify(recorrencia) !== JSON.stringify(tarefa.recorrencia)) campos.recorrencia = recorrencia;
   }
   return Object.keys(campos).length > 0 ? campos : null;
 }
