@@ -2,6 +2,22 @@
    `scripts/verificar-cores.mjs` falha o `pnpm verificar` se aparecer uma. Celular primeiro;
    a partir de 768px, barra lateral e detalhe ao lado da lista. */
 
+/* A fonte vai dentro do app (public/fontes, com a licença); nada é baixado (invariante 5). Só há os
+   pesos 400 e 700. `block`: o arquivo é local, então o texto espera por ele em vez de trocar de fonte. */
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 400;
+  font-display: block;
+  src: url("/fontes/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 700;
+  font-display: block;
+  src: url("/fontes/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+}
+
 :root {
   background: var(--cor-fundo);
   color: var(--cor-texto-principal);
@@ -931,12 +947,12 @@ h2.rotulo {
 
 .editor-previa {
   margin: var(--espaco-3) 0 0;
-  font-weight: 600;
+  font-weight: var(--fonte-peso-negrito);
 }
 
 /* Erro de preenchimento: informação, não alarme (nada de vermelho). */
 .editor-previa-erro {
-  font-weight: normal;
+  font-weight: var(--fonte-peso-regular);
   color: var(--cor-atraso-suave-texto);
 }
 

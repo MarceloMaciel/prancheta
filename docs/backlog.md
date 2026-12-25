@@ -214,10 +214,11 @@
   - Camada: `.github/workflows`
   - Riscos: build Android no CI é lento e chato de configurar.
 
-- [ ] **F2.1** Incluir a fonte **Atkinson Hyperlegible** no app. *(Achado em 2026-12-25: os tokens pedem a fonte, mas nenhum arquivo dela vai no app; sem ela instalada no aparelho, aparece a fonte do sistema.)*
-  - [ ] arquivos `woff2` (400 e 700) no repositório, com a licença; nada baixado em tempo de execução (invariante 5)
-  - [ ] `@font-face` carregado antes das telas; conferir o peso 600 usado em `estilo.css`, que a fonte não tem
-  - [ ] conferir acentos do pt-BR e quebras de layout no desktop e no aparelho, porque as larguras mudam
+- [~] **F2.1** Incluir a fonte **Atkinson Hyperlegible** no app. *(Achado em 2026-12-25: os tokens pedem a fonte, mas nenhum arquivo dela vai no app; sem ela instalada no aparelho, aparece a fonte do sistema.)*
+  - [x] arquivos `woff2` (400 e 700) no repositório, com a licença; nada baixado em tempo de execução (invariante 5) *(`apps/app/public/fontes`, 2026-12-25: conjunto `latin` do pacote npm `@fontsource/atkinson-hyperlegible` 5.3.1, com o hash conferido, sem virar dependência)*
+  - [x] `@font-face` carregado antes das telas; conferir o peso 600 usado em `estilo.css`, que a fonte não tem *(`preload` no `index.html` e `font-display: block`; o 600 da prévia do editor Repetir virou o token de negrito)*
+  - [x] a fonte tem todos os acentos do pt-BR e os sinais usados nos textos do app *(conferido na tabela de caracteres dos dois arquivos)*
+  - [ ] conferir no desktop e no aparelho se a fonte aparece e se o layout não quebra, porque as larguras mudam
   - Camada: `apps/app`
 
 - [~] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
