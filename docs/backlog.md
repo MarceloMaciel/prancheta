@@ -208,9 +208,11 @@
 
 ### Histórias
 
-- [ ] **F2.0** CI gera APK (debug assinado), instalador Windows e AppImage. *(Veio da F1.2.)*
-  - [ ] workflow manual (`workflow_dispatch`) com os 3 builds e os artefatos anexados
-  - [ ] keystore de debug como segredo do GitHub (nunca no repositório)
+- [~] **F2.0** CI gera APK (debug assinado), instalador Windows e AppImage. *(Veio da F1.2.)*
+  - [x] workflow manual (`workflow_dispatch`) com os 3 builds e os artefatos anexados *(`.github/workflows/instaladores.yml`, 2026-12-25. Os comandos do Windows (instalador de 2,3 MB) e do Android (APK de 8,6 MB, assinado) passaram na máquina do autor; o AppImage só pode ser testado no GitHub)*
+  - [ ] keystore de debug como segredo do GitHub (nunca no repositório) *(o workflow já usa `ANDROID_DEBUG_KEYSTORE_BASE64`; falta criar o segredo, passo a passo em `docs/ambiente.md` §8)*
+  - [ ] primeira execução verde no GitHub, com os 3 arquivos anexados
+  - [ ] instalar o APK por cima do app no aparelho (os dados continuam lá) e abrir o app instalado no Windows
   - Camada: `.github/workflows`
   - Riscos: build Android no CI é lento e chato de configurar.
 

@@ -1,0 +1,142 @@
+# F2.0: gera o APK, o instalador Windows e o AppImage. Só roda à mão (aba Actions → Run workflow).
+# Os arquivos ficam anexados à execução por 14 dias. Uso e segredo do APK: docs/ambiente.md §8.
+name: Instaladores
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instaladores-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (NSIS)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: rustup update stable && rustup default stable
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter @prancheta/app tauri build --ci --bundles nsis
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prancheta-windows
+          path: apps/app/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Linux (AppImage)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: rustup update stable && rustup default stable
+
+      - name: Bibliotecas do WebKitGTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libssl-dev build-essential curl wget file xdg-utils
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter @prancheta/app tauri build --ci --bundles appimage
+        env:
+          # O runner não tem FUSE para montar as ferramentas do AppImage.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prancheta-linux
+          path: apps/app/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Mesmas versões de docs/ambiente.md e de compileSdk em gen/android/app/build.gradle.kts.
+      VERSAO_NDK: 28.2.13676358
+      VERSAO_BUILD_TOOLS: 37.0.0
+      VERSAO_PLATAFORMA: android-37.0
+    steps:
+      # Antes de tudo, para não descobrir a falta do segredo só no fim do build.
+      - name: Conferir o segredo da assinatura
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Falta o segredo ANDROID_DEBUG_KEYSTORE_BASE64 (docs/ambiente.md §8)."
+            exit 1
+          fi
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android
+
+      - name: SDK e NDK
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # `yes` termina com SIGPIPE, o que derrubaria o passo com pipefail.
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;$VERSAO_PLATAFORMA" "build-tools;$VERSAO_BUILD_TOOLS" "ndk;$VERSAO_NDK"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$VERSAO_NDK" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Só arm64: é o que os celulares atuais usam, e cada alvo a mais recompila todo o Rust.
+      - name: Build
+        run: |
+          chmod +x apps/app/src-tauri/gen/android/gradlew
+          pnpm --filter @prancheta/app tauri android build --ci --apk --target aarch64
+
+      # Build de release assinado com a chave de debug do autor: instala por cima do app do
+      # `tauri android dev` sem perder os dados. A senha é a padrão do Android, não é segredo.
+      - name: Assinar
+        run: |
+          chave="$RUNNER_TEMP/debug.keystore"
+          trap 'rm -f "$chave"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$chave"
+          ferramentas="$ANDROID_HOME/build-tools/$VERSAO_BUILD_TOOLS"
+          saida=apps/app/src-tauri/gen/android/app/build/outputs/apk/universal/release
+          "$ferramentas/zipalign" -f -p 4 "$saida/app-universal-release-unsigned.apk" "$RUNNER_TEMP/alinhado.apk"
+          "$ferramentas/apksigner" sign --ks "$chave" --ks-pass pass:android \
+            --out "$RUNNER_TEMP/prancheta-arm64.apk" "$RUNNER_TEMP/alinhado.apk"
+          "$ferramentas/apksigner" verify --print-certs "$RUNNER_TEMP/prancheta-arm64.apk"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prancheta-android
+          path: ${{ runner.temp }}/prancheta-arm64.apk
+          if-no-files-found: error
+          retention-days: 14

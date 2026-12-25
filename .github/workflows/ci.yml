@@ -1,5 +1,5 @@
 # F1.2: lint, typecheck e testes dos pacotes TS em todo push.
-# Builds de APK, Windows e AppImage ficam para a F2.0.
+# Os builds de APK, Windows e AppImage ficam em instaladores.yml (F2.0).
 name: CI
 
 on:

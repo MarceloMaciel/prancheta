@@ -91,6 +91,22 @@ adb devices
 
 O último deve listar o celular como `device` (não `unauthorized`).
 
+## 8. Instaladores pelo GitHub (F2.0)
+
+O workflow **Instaladores** (`.github/workflows/instaladores.yml`) gera o APK (arm64), o instalador Windows e o AppImage. Ele só roda à mão: no GitHub, **Actions → Instaladores → Run workflow**. Os três arquivos ficam anexados à execução por 14 dias.
+
+**Uma vez só:** o APK é assinado com a chave de debug desta máquina, guardada como segredo do GitHub. Por ser a mesma chave do `tauri android dev`, o APK instala por cima sem apagar os dados.
+
+Copie a chave em base64 para a área de transferência:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard
+```
+
+No GitHub: **Settings → Secrets and variables → Actions → New repository secret**, com o nome `ANDROID_DEBUG_KEYSTORE_BASE64` e o valor colado. A chave nunca vai para o repositório.
+
+Ao mudar o `compileSdk` ou o NDK, atualize também as versões no início do job `android`.
+
 ## Problemas comuns
 
 | Sintoma | Causa provável |
@@ -98,4 +114,5 @@ O último deve listar o celular como `device` (não `unauthorized`).
 | `linker 'link.exe' not found` | Faltam as Build Tools C++ (passo 1) |
 | `NDK_HOME` / `ANDROID_HOME` não definido | Terminal aberto antes do passo 4; reabra |
 | `adb devices` mostra `unauthorized` | Aceitar a chave RSA no celular; trocar o modo USB para transferência de arquivos |
+| APK recusado com `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | O app instalado foi assinado com outra chave. **Não desinstale sem pensar: isso apaga os dados do app.** Confira se o segredo é a chave de debug desta máquina (passo 8) |
 | Build Android falha procurando o Java | `JAVA_HOME` apontando para outro JDK |
