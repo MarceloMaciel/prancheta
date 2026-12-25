@@ -161,7 +161,7 @@ A **Área** é o agrupador maior do app: separa as frentes da vida da pessoa. O 
 - Pessoal e Trabalho são criadas com **IDs fixos** (constantes no código), não UUIDv7 aleatórios. Dois aparelhos que começam do zero e depois sincronizam não ficam com duas "Pessoal".
 - Se a sync trouxer um item com uma área desconhecida (ainda não recebida), ele aparece na área padrão até a área chegar, sem mudar o dado gravado.
 
-**Cor:** cada área tem uma cor, tirada de uma lista fechada de tokens semânticos (`cor.area.1`…`cor.area.N`) que funciona nos 3 temas, claro e escuro. Nunca vermelho (invariante 6). A cor nunca é o único sinal: vem com nome ou ícone.
+**Cor:** cada área tem uma cor, tirada de uma lista fechada de tokens semânticos (`cor.area.1`…`cor.area.N`) que funciona no claro e no escuro. Nunca vermelho (invariante 6). A cor nunca é o único sinal: vem com nome ou ícone.
 
 ### 3.6 Hábitos: uma tela, não uma entidade
 
@@ -476,19 +476,24 @@ Monorepo com **pnpm workspaces**. Os pacotes de domínio, parser e sync são pur
 
 ### 12.1 Temas
 
-O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outro conjunto de tokens. Nenhuma tela nem componente muda.
+O MVP nasce com **um tema só, o Elétrico**, em modo claro e escuro. O visual é feito de tokens, então um tema novo é outro conjunto de tokens: nenhuma tela nem componente muda.
 
-- **Temas do MVP**, vindos das três direções prototipadas no Penpot (página *Rascunhos*):
-  - **Papel e caneta**: papel claro, tinta azul, atraso como marca-texto.
-  - **Maré**: areia, céu e água, pouca saturação, sem branco nem preto puros, para conforto sensorial.
-  - **Elétrico** (padrão): branco frio, carvão, azul forte e verde-lima. No escuro, o lima vira o acento.
-- **Tema × modo:** cada tema tem modo **claro** e **escuro**. O modo segue o sistema por padrão e pode ser fixado pelo usuário.
-- **O que o tema muda:** só cores (e, se preciso, raios e sombras). Tipografia (Atkinson Hyperlegible), escala de tamanhos, espaçamentos e alvos de toque são **comuns a todos os temas**, para o layout e a acessibilidade não dependerem do tema.
-- **Estrutura dos tokens:** `base` (paleta crua de todos os temas, espaçamento, tipografia, raios) → `tema/<nome>/<modo>` (tokens semânticos: `cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.acento`, `cor.atraso-suave`…). Componentes usam **só tokens semânticos**.
-- **No código:** cada par tema/modo vira um bloco de variáveis CSS selecionado por atributo na raiz (`<html data-tema="mare" data-modo="escuro">`). Trocar de tema é trocar o atributo, sem recarregar. Nenhum valor de cor fixo em componente.
-- **Regras que valem para todo tema:** atraso nunca é vermelho (invariante 6), contraste AA no claro e no escuro, nunca depender só de cor. Um tema novo só entra se passar nessas regras.
-- **Preferência por aparelho:** tema e modo ficam nas preferências locais do aparelho, fora do log de operações. Cada aparelho pode ter o seu tema e a escolha não passa pela sync.
-- **Ponto aberto:** temas criados pelo usuário (editor de cores) ficam fora do MVP.
+- **Elétrico:** branco frio, carvão, azul forte e verde-lima. No escuro, o lima vira o acento. As outras duas direções do Penpot (Papel e caneta, Maré) foram cortadas em 2026-12-25 (§13).
+- **Tema × modo:** o Elétrico tem modo **claro** e **escuro**. O modo segue o sistema por padrão e pode ser fixado pelo usuário. No pós-MVP, um tema pode declarar **um modo só** (ex.: terminal, só escuro); com ele ativo, o seletor de modo fica travado.
+- **O que o tema muda:** a **aparência inteira**, não só as cores. A meta é caber num tema a "vibe" de um Windows 3.0, um terminal, *Serial Experiments Lain* ou Frutiger Aero: preenchimento (cor, degradê, textura, imagem), borda e relevo, raio, sombra e brilho, fonte, conjunto de ícones e efeitos (ex.: scanlines, desfoque). No MVP, o Elétrico só usa cores e raios; o resto chega com o formato de tema.
+- **O que o tema não muda:** layout, navegação, textos, escala de tamanhos, espaçamentos e alvos de toque. O tema muda a aparência, não onde as coisas ficam. A fonte padrão é a Atkinson Hyperlegible.
+- **Estrutura dos tokens:** `base` (paleta crua, espaçamento, tipografia, raios) → `tema/<nome>/<modo>` (tokens semânticos: `cor.fundo`, `cor.superficie`, `cor.texto.principal`, `cor.acento`, `cor.atraso-suave`…). Componentes usam **só tokens semânticos**.
+- **No código:** cada par tema/modo vira um bloco de variáveis CSS selecionado por atributo na raiz (`<html data-tema="eletrico" data-modo="escuro">`). O `data-tema` é fixo no `index.html`; o app só troca o `data-modo`, sem recarregar. Nenhum valor de cor fixo em componente.
+- **Regras que valem para todo tema:** atraso nunca é vermelho (invariante 6), contraste AA em cada modo que o tema tiver, foco sempre visível, nunca depender só de cor. Texto sobre imagem ou degradê precisa de um fundo que garanta o contraste. Animação respeita a opção de reduzir movimento do sistema. Um tema novo só entra se passar nessas regras.
+- **Preferência por aparelho:** o modo fica nas preferências locais do aparelho, fora do log de operações, e não passa pela sync. Valerá o mesmo para o tema, quando houver mais de um.
+- **Tema por código (já dá, só cores):** um conjunto de tokens novo e a troca do `data-tema`. Passo a passo em `design/README.md`.
+- **Tema da comunidade (pós-MVP): pacote importável**, com um JSON e os arquivos dele (fontes, imagens). Só dados, nunca código nem CSS livre.
+  - O JSON descreve a aparência por **tipo de peça** (fundo da tela, cartão, botão, campo, barra, folha), e escolhe ícones e efeitos de uma lista do app. O app gera o CSS.
+  - O app valida antes de aceitar: peças e cores completas, valores do tipo certo, regras acima, limite de tamanho, nenhum endereço externo (invariante 5). Guarda no aparelho e aplica antes do primeiro desenho.
+  - O seletor de tema volta aos Ajustes junto. Um editor visual pode vir depois, sobre o mesmo formato.
+  - **Prova do formato:** um tema Windows 3.0 feito por código, antes da importação.
+- **Preparo desde já:** telas novas reutilizam as classes comuns de botão, campo e cartão, em vez de estilo próprio. É o que deixa barata a camada por tipo de peça.
+- **Descartado: plugins que executam código.** Um plugin poderia ler o conteúdo do usuário e escrever fora da camada de operações (invariantes 1, 4 e 5), e exigiria API estável, isolamento e revisão de segurança.
 
 ---
 
@@ -545,3 +550,5 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-17 | **Adiar grava `adiada_ate`** (data local, migração 0003), campo sincronizado separado de `horario_agendado`; o `quando` não muda (Hoje volta amanhã, Esta semana volta na próxima segunda); a adiada some das listas até a data e o resumo conta quantas; escolher o `quando` à mão limpa `adiada_ate`; `adiamentos` nunca zera. "Quebrar" cria as partes na mesma área e com o mesmo `quando` e só depois apaga a original (T2.9, §3.4) | Decisão do autor: `horario_agendado` é da Agenda e dos lembretes (A4); misturar "adiada" com "agendada" confundiria os alarmes. Sumir até a data é o "continua Hoje no dia seguinte" do critério, sem uma seção a mais |
 | 2026-12-17 | **Concluir a avulsa grava a tarefa e a ocorrência `unica` numa transação só** (`gravarJuntas` em `dados/escrita.ts`, um HLC por escrita, na ordem); a marca `concluidaEm` da tarefa continua, porque as listas leem dela. **Desfazer decide pelo ID**: ocorrência de ID determinístico (`unica` e a da data) tem `concluidaEm` limpo e guarda a nota; a de UUIDv7 é apagada logicamente. Nota de conclusão com até 500 letras, sem espaços nas pontas; vazio limpa (T2.13, §3.8) | Concluir não pode deixar a tarefa marcada sem a ocorrência, nem o contrário. Decidir pelo ID, e não pela recorrência de agora, acerta mesmo se a tarefa mudou de tipo depois de concluída. Na recorrente desfeita a nota fica na ocorrência apagada e não volta ao concluir de novo (é outra conclusão) |
 | 2026-12-25 | **Rotina é `Tarefa` com o campo `rotina`** (`manha`, `tarde`, `noite`, `qualquer_hora` ou vazio), só em `data_fixa` diária ou semanal com dias; bloco próprio no Hoje, fora das listas de Tarefas e da tela Hábitos; sem adiar; vale só no próprio dia e recomeça limpa; aviso opcional por bloco, não por item (§3.9, H5.8) | Ideia do autor: o público precisa de um lugar para o que é diário e não se decide. A `data_fixa` ficava fora dos Hábitos e se misturava com contas e prazos. "Inegociável" vira comportamento do app, não cobrança (invariante 6) |
+| 2026-12-25 | **Um tema só no MVP: Elétrico, claro e escuro.** Papel e caneta e Maré cortados; os Ajustes ficam só com o modo; tokens de prévia removidos. Tema novo de cores já é possível por código. Substitui a decisão de 2026-12-13 sobre os três temas (§12.1) | Decisão do autor: três temas multiplicavam por 3 o desenho e a conferência de cada tela. Os tokens semânticos já garantem a troca barata depois |
+| 2026-12-25 | **Pós-MVP: tema muda a aparência inteira, não só cores** (relevo, textura, fonte, ícones, efeitos), num **pacote importável e validado**, só com dados, descrito por tipo de peça; layout e navegação ficam fixos; um tema pode ter um modo só. **Plugins que executam código e CSS livre descartados** (§12.1) | Ideia do autor: temas com "vibe" (Windows 3.0, terminal, Lain, Frutiger Aero). Dados bastam para isso; código de terceiros ameaça as invariantes 1, 4 e 5. Não se constrói agora para não atrasar o MVP |

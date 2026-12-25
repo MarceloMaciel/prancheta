@@ -1,21 +1,13 @@
-// Ajustes (T2.11, T2.12; docs/telas.md): tema e modo deste aparelho, áreas e área padrão.
+// Ajustes (T2.11, T2.12; docs/telas.md): modo claro/escuro deste aparelho, áreas e área padrão.
 // Cada mudança vale na hora; não há "Salvar". Sem filtro de área e sem barra de captura.
 
 import { type Area, CORES_AREA } from "@prancheta/dominio";
-import { type CSSProperties, useState } from "react";
-import { IconeMarca, IconeVoltar } from "../componentes/Icones";
+import { useState } from "react";
+import { IconeVoltar } from "../componentes/Icones";
 import { PontoArea } from "../componentes/MarcadorArea";
 import { SeletorArea } from "../componentes/SeletorArea";
 import type { Dados } from "../dados/useDados";
-import {
-  escolherModo,
-  escolherTema,
-  lerPreferenciaModo,
-  lerTema,
-  type PreferenciaModo,
-  TEMAS,
-  type Tema,
-} from "../tema";
+import { escolherModo, lerPreferenciaModo, type PreferenciaModo } from "../tema";
 
 interface Props {
   dados: Dados;
@@ -46,7 +38,6 @@ export function Ajustes({
   aoDesarquivar,
   aoTrocarPadrao,
 }: Props) {
-  const [tema, setTema] = useState<Tema>(lerTema);
   const [modo, setModo] = useState<PreferenciaModo>(lerPreferenciaModo);
   const [novaArea, setNovaArea] = useState<string | null>(null);
   const ativas = dados.areas.filter((a) => a.arquivadaEm === null);
@@ -60,45 +51,6 @@ export function Ajustes({
         </button>
       )}
       <h1>Ajustes</h1>
-
-      <h2 className="rotulo" id="ajustes-tema">
-        Tema
-      </h2>
-      <ul className="campos" aria-labelledby="ajustes-tema">
-        {TEMAS.map((t) => (
-          <li key={t.id}>
-            <button
-              type="button"
-              className="opcao-tema"
-              aria-pressed={tema === t.id}
-              disabled={!t.disponivel}
-              onClick={() => {
-                escolherTema(t.id);
-                setTema(t.id);
-              }}
-            >
-              <span
-                className="previa-tema"
-                aria-hidden="true"
-                style={
-                  {
-                    "--previa-fundo": `var(--cor-previa-${t.id}-fundo)`,
-                    "--previa-texto": `var(--cor-previa-${t.id}-texto)`,
-                    "--previa-acento": `var(--cor-previa-${t.id}-acento)`,
-                  } as CSSProperties
-                }
-              >
-                Aa
-              </span>
-              <span className="opcao-tema-texto">
-                <span>{t.nome}</span>
-                <span className="opcao-tema-descricao">{t.disponivel ? t.descricao : "Chega em breve."}</span>
-              </span>
-              {tema === t.id && <IconeMarca />}
-            </button>
-          </li>
-        ))}
-      </ul>
 
       <fieldset className="grupo">
         <legend className="rotulo">Modo</legend>
@@ -118,7 +70,7 @@ export function Ajustes({
           ))}
         </div>
       </fieldset>
-      <p className="dica">Tema e modo valem só neste aparelho.</p>
+      <p className="dica">O modo vale só neste aparelho.</p>
 
       <h2 className="rotulo" id="ajustes-areas">
         Áreas

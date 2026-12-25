@@ -126,7 +126,7 @@
 
 ### Design (em paralelo, até 3 dias)
 
-> **Temas (2026-12-13):** o visual é trocável por tema (arquitetura §12.1). As três direções dos *Rascunhos* no Penpot (Papel e caneta, Maré, Elétrico) viram os três temas do MVP, cada um com claro e escuro. As telas são desenhadas uma vez só, com tokens semânticos, e conferidas nos temas.
+> **Temas (2026-12-13):** o visual é trocável por tema (arquitetura §12.1). As três direções dos *Rascunhos* no Penpot (Papel e caneta, Maré, Elétrico) viram os três temas do MVP, cada um com claro e escuro. As telas são desenhadas uma vez só, com tokens semânticos, e conferidas nos temas. **Revisto em 2026-12-25: o MVP fica só com o Elétrico, claro e escuro (arquitetura §13).**
 
 - [-] **D1.1** Arquitetura de informação: lista de telas e navegação (texto). *(não começou; passou para a sprint 2 como **D2.1**, 2026-12-13)*
   - [ ] lista de telas do MVP e navegação celular (abas) vs. desktop (barra lateral), em `docs/telas.md`
@@ -193,18 +193,17 @@
   - [ ] lista de telas do MVP; navegação no celular (abas) e no desktop (barra lateral)
   - [ ] onde fica o filtro de área em cada tela e como ele mostra que está ativo
   - [x] onde ficam Ajustes (tema, áreas, área padrão) *(celular: botão no topo do Hoje; desktop: rodapé da barra lateral; 2026-12-13)*
-- [ ] **D2.2** Tokens de Papel e caneta e Maré, claro e escuro, no Penpot e em `design/tokens`. *(Veio da D1.2.)*
+- [-] **D2.2** Tokens de Papel e caneta e Maré, claro e escuro, no Penpot e em `design/tokens`. *(Veio da D1.2. Cortada em 2026-12-25: o MVP tem só o Elétrico, arquitetura §13.)*
   - [ ] mesma lista de tokens semânticos do Elétrico, incluindo `cor.area.1`…`6`
   - [ ] AA e nada de vermelho para atraso nos 4 novos pares tema/modo
   - [ ] exportar JSON + blocos `[data-tema][data-modo]` em `tokens.css`
-  - Riscos: se apertar, o modo escuro de um tema fica para a sprint 3 e a T2.11 entra com o que houver.
 - [x] **D2.3** Telas da sprint 2, celular e desktop, só com tokens semânticos. *(Veio da D1.3, sem Hoje e Captura. Concluída em 2026-12-13.)*
   - [x] lista de tarefas (Hoje / Esta semana / Algum dia), Caixa de entrada, Detalhe da tarefa *(lista: padrão, vazio, filtrada, Algum dia aberto no celular; padrão no desktop. Filtrada e vazio do desktop vão direto para o código)*
   - [x] componente filtro de área, marcador de área e seletor de área
   - [x] editor de recorrência (3 tipos) e progresso da frequência (3/5) *(componente Folha · Repetir; 3/5 no item da lista e no detalhe)*
   - [x] sugestão gentil de adiamento
-  - [x] Ajustes: tema e modo; áreas (criar, renomear, cor, apelidos, arquivar) e área padrão *(com prévia de cores dos temas)*
-  - [x] conferir cada tela nos temas que já existirem *(Elétrico claro e escuro, o único tema com tokens até agora; Papel e caneta e Maré entram na conferência quando a D2.2 chegar)*
+  - [x] Ajustes: tema e modo; áreas (criar, renomear, cor, apelidos, arquivar) e área padrão *(a escolha de tema saiu em 2026-12-25; fica só o modo)*
+  - [x] conferir cada tela nos temas que já existirem *(Elétrico claro e escuro, o único tema do MVP)*
 - [ ] **D2.4** Telas da sprint 3 (design uma sprint à frente): onboarding de senha e chave de recuperação, indicador de sync, aviso de conflito com histórico. Hoje e Captura ficam para o design da sprint 4 (código na 5).
 
 ### Histórias
@@ -214,6 +213,12 @@
   - [ ] keystore de debug como segredo do GitHub (nunca no repositório)
   - Camada: `.github/workflows`
   - Riscos: build Android no CI é lento e chato de configurar.
+
+- [ ] **F2.1** Incluir a fonte **Atkinson Hyperlegible** no app. *(Achado em 2026-12-25: os tokens pedem a fonte, mas nenhum arquivo dela vai no app; sem ela instalada no aparelho, aparece a fonte do sistema.)*
+  - [ ] arquivos `woff2` (400 e 700) no repositório, com a licença; nada baixado em tempo de execução (invariante 5)
+  - [ ] `@font-face` carregado antes das telas; conferir o peso 600 usado em `estilo.css`, que a fonte não tem
+  - [ ] conferir acentos do pt-BR e quebras de layout no desktop e no aparelho, porque as larguras mudam
+  - Camada: `apps/app`
 
 - [~] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
   - Concluir tem desfazer. Apagar é lógico.
@@ -266,15 +271,15 @@
   - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
   - [ ] campo `tags[]`, edição no detalhe, filtro por tag na lista
   - Riscos: `#trabalho` já é menção de área no parser (§3.5); tag com `#` exige regra de desempate na C5.1.
-- [~] **T2.11** Como usuário, quero **escolher o tema** (Papel e caneta, Maré, Elétrico) e o modo (sistema, claro, escuro), para deixar o app do meu jeito.
+- [~] **T2.11** Como usuário, quero **escolher o modo** (sistema, claro, escuro), para ler com conforto. *(Reduzida em 2026-12-25: a escolha de tema saiu do MVP, arquitetura §12.1.)*
   - A troca é imediata, sem reiniciar. O modo "sistema" acompanha o claro/escuro do aparelho em tempo real.
-  - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). Tema padrão no primeiro uso: **Elétrico**, com o modo seguindo o sistema.
+  - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). No primeiro uso, o modo segue o sistema.
   - Nenhum componente com cor fixa: um teste ou lint falha se aparecer cor crua fora de `design/tokens`.
-  - [x] preferência local de tema e modo (`localStorage` do WebView, sem dependência nova), aplicada antes do primeiro desenho para não piscar *(`public/tema-inicial.js`, script síncrono no `<head>`: o CSP não aceita script embutido)*
-  - [x] tela de Ajustes com tema e modo (sistema, claro, escuro); troca só muda `data-tema`/`data-modo` *(Papel e caneta e Maré aparecem como "Chega em breve" até a D2.2)* *(código pronto em 2026-12-17; falta conferir no desktop e no aparelho)*
+  - [x] preferência local de modo (`localStorage` do WebView, sem dependência nova), aplicada antes do primeiro desenho para não piscar *(`public/tema-inicial.js`, script síncrono no `<head>`: o CSP não aceita script embutido)*
+  - [x] tela de Ajustes com o modo (sistema, claro, escuro); troca só muda `data-modo` *(código pronto em 2026-12-17, sem a escolha de tema desde 2026-12-25; falta conferir no desktop e no aparelho)*
   - [x] script no `pnpm verificar` que falha com `#hex`, `rgb(`/`hsl(` ou cor nomeada fora de `design/tokens` *(`scripts/verificar-cores.mjs`, também na CI)*
+  - [ ] no Penpot: tirar `cor.previa.*`, as paletas `papel` e `mare` e a escolha de tema da tela Ajustes *(já saíram de `design/tokens`; sem isso, a próxima exportação os traz de volta)*
   - Camada: `apps/app`, `design/tokens`
-  - Riscos: depende da D2.2 para Papel e caneta e Maré; sem eles, a T2.11 fecha com o Elétrico e os outros entram quando os tokens chegarem.
 - [~] **T2.12** Como usuário que usa o app para a vida pessoal e para o trabalho, quero separar tudo em **áreas** e **filtrar qualquer tela por área** (Tudo, só Pessoal, só Trabalho), para ver o meu dia de uma frente só ou de ambas.
   - O app já nasce com Pessoal e Trabalho; criar, renomear, escolher cor (da lista `cor.area.*`), definir apelidos e arquivar. Área não se apaga.
   - Toda tarefa tem exatamente uma área; não existe tarefa sem área. Trocar de área é editar um campo. Área não é tag.
@@ -429,7 +434,7 @@
   - [ ] migração nova: coluna `rotina` em `tarefa`
   - [ ] domínio: validar `rotina` só com a recorrência aceita; itens da rotina de hoje por parte do dia, em TS puro com testes de datas fixas
   - [ ] listas de Tarefas filtram as rotinas; concluir a de hoje não adianta a próxima
-  - [ ] interface: bloco no Hoje, criar e editar a rotina, celular e desktop, nos 3 temas
+  - [ ] interface: bloco no Hoje, criar e editar a rotina, celular e desktop, no claro e no escuro
   - [ ] aviso por bloco, recalculado a partir do banco (invariante 8)
   - Camada: `packages/dominio`, `apps/app`, `plugins/android-alarmes`
   - Riscos: depende da H5.1 (Hoje) e, para o aviso, da A4.4. Aumenta uma sprint já cheia; rever a capacidade no início da sprint 5.
@@ -473,7 +478,7 @@
   - Os arquivos de anexo (N6.6) vão pelo mesmo canal.
 - [ ] **R7.1** Compactação de logs e snapshots.
 - [ ] **R7.2** Exportar Markdown, JSON e ICS (tudo ou uma área), com os anexos como arquivos. Importar JSON.
-- [ ] **R7.3** Onboarding: senha, chave de recuperação, permissões do Android, escolha de provedor e de tema.
+- [ ] **R7.3** Onboarding: senha, chave de recuperação, permissões do Android, escolha de provedor.
 - [ ] **R7.4** Bloqueio por PIN ou biometria (opcional).
 - [ ] **R7.5** Testes de cenários de conflito com 3 aparelhos.
 
@@ -502,7 +507,10 @@
 7. Sync LAN em segundo plano com descoberta automática
 8. CRDT no Caderno
 9. Modo foco / pomodoro
-10. Temas criados pelo usuário (editor de cores com checagem de contraste e de atraso sem vermelho)
+10. **Temas da comunidade** (arquitetura §12.1), nesta ordem. Mudam a aparência inteira, não só cores; plugins que executam código e CSS livre estão descartados
+    - camada de tokens por tipo de peça (fundo, cartão, botão, campo, barra, folha) e um tema **Windows 3.0** feito por código, como prova do formato
+    - importar um tema como pacote (JSON, fontes, imagens), validado, guardado no aparelho e aplicado sem piscar; o seletor de tema volta aos Ajustes
+    - editor visual sobre o mesmo formato
 11. Filtro com várias áreas ao mesmo tempo (ex.: Pessoal + Estudo)
 12. Silenciar uma área por horário (ex.: Trabalho fora do expediente), explícito e separado do filtro
 13. Inferir a área pelo conteúdo da descrição, sem menção explícita (ex.: "reunião com o cliente" → Trabalho)

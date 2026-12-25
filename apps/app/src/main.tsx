@@ -5,7 +5,7 @@ import "./estilo.css";
 import { App } from "./App";
 import { acompanharAparencia } from "./tema";
 
-// `public/tema-inicial.js` já aplicou tema e modo antes do primeiro desenho; daqui em diante,
+// `public/tema-inicial.js` já aplicou o modo antes do primeiro desenho; daqui em diante,
 // as trocas pelos Ajustes e o claro/escuro do sistema.
 acompanharAparencia();
 

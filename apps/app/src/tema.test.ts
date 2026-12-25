@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { resolverAparencia, TEMA_PADRAO } from "./tema";
+import { resolverModo } from "./tema";
 
-describe("resolverAparencia", () => {
-  it("primeiro uso: Elétrico, com o modo do sistema", () => {
-    expect(resolverAparencia(null, null, false)).toEqual({ tema: TEMA_PADRAO, modo: "claro" });
-    expect(resolverAparencia(null, null, true)).toEqual({ tema: "eletrico", modo: "escuro" });
+describe("resolverModo", () => {
+  it("primeiro uso segue o sistema", () => {
+    expect(resolverModo(null, false)).toBe("claro");
+    expect(resolverModo(null, true)).toBe("escuro");
   });
 
   it("modo fixo vence o sistema", () => {
-    expect(resolverAparencia("eletrico", "claro", true).modo).toBe("claro");
-    expect(resolverAparencia("eletrico", "escuro", false).modo).toBe("escuro");
+    expect(resolverModo("claro", true)).toBe("claro");
+    expect(resolverModo("escuro", false)).toBe("escuro");
   });
 
-  it("tema sem tokens ainda, ou desconhecido, vira o padrão", () => {
-    expect(resolverAparencia("mare", null, false).tema).toBe("eletrico");
-    expect(resolverAparencia("neon", "roxo", false)).toEqual({ tema: "eletrico", modo: "claro" });
+  it("modo desconhecido segue o sistema", () => {
+    expect(resolverModo("roxo", false)).toBe("claro");
+    expect(resolverModo("roxo", true)).toBe("escuro");
   });
 });

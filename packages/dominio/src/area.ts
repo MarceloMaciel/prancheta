@@ -7,7 +7,7 @@ import { ErroDominio } from "./erros";
 import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
 import type { Uuid } from "./uuid";
 
-/** Cores possíveis: tokens semânticos `cor.area.N` de `design/tokens`, que existem nos 3 temas. */
+/** Cores possíveis: tokens semânticos `cor.area.N` de `design/tokens`, que existem no claro e no escuro. */
 export const CORES_AREA = ["area.1", "area.2", "area.3", "area.4", "area.5", "area.6"] as const;
 export type CorArea = (typeof CORES_AREA)[number];
 

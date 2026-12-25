@@ -21,8 +21,7 @@ A barra lateral tem os mesmos cinco destinos, com "Caixa de entrada" escrito por
 - **Celular:** botão de ícone (Ajustes, 44×44) no **topo da tela Hoje**, à direita do filtro de área (organismo *Topo · Hoje* no Penpot). Fica só no Hoje, que é a tela inicial, para não poluir as outras.
 - **Desktop:** item "Ajustes" no rodapé da barra lateral, sempre visível.
 - **Conteúdo:**
-  - **Tema:** Elétrico, Papel e caneta ou Maré, cada um com uma prévia de cores.
-  - **Modo:** sistema, claro ou escuro. Tema e modo valem só neste aparelho.
+  - **Modo:** sistema, claro ou escuro. Vale só neste aparelho. O tema é um só (Elétrico), sem seletor (arquitetura §12.1).
   - **Áreas:** lista com a área padrão marcada, criar, editar (nome, cor, apelidos, arquivar), área padrão e arquivadas.
 - **Sem filtro de área e sem barra de captura:** os Ajustes não mostram itens.
 - Cada mudança vale na hora; não há botão "Salvar".
