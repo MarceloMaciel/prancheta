@@ -169,12 +169,13 @@
 
 **Acréscimo (2026-12-17):** entra a **T2.13** (nota ao concluir, ~1 dia), por último junto de F2.0 e T2.10. Ela muda o "concluir" da T2.1 (toda conclusão gera ocorrência), por isso fica nesta sprint e não depois. A T2.5 e a T2.6 ganham um critério pequeno cada, preparando lembretes e hábitos (arquitetura §3.6–§3.8).
 
-- [ ] **S2.1** Conferir o refresh token do Google no desktop. *(Veio da S1.3.)*
-  - [ ] em 2026-12-20, abrir o spike no desktop e gravar/ler no Drive sem novo login (primeiro login em Teste: 2026-12-13)
-  - [ ] se expirou: publicar o app "Em produção" no Google Cloud, logar de novo e marcar outra conferência 7 dias depois
-  - [ ] registrar o resultado em `spikes/tauri/RESULTADO-S1.3.md` e, se mudar algo, no §13
+- [~] **S2.1** Conferir o refresh token do Google no desktop. *(Veio da S1.3.)*
+  - [-] em 2026-12-20, gravar/ler no Drive sem novo login no projeto em "Teste" *(não foi feita; perdeu o sentido com a troca de projeto)*
+  - [x] trocar o projeto "Externo" por um do tipo **Pessoal**, sem publicação nem expiração de 7 dias *(2026-12-25, §13; gravar e ler ✅ no desktop e no Android)*
+  - [ ] em **2027-01-02** ou depois, abrir o spike no desktop e gravar/ler no Drive **sem novo login** (login no projeto Pessoal: 2026-12-25)
+  - [ ] registrar o resultado em `spikes/tauri/RESULTADO-S1.3.md`
   - Camada: `spikes/tauri`
-  - Riscos: em Teste o refresh token expira em 7 dias por regra do Google; se "Em produção" exigir verificação para `drive.file`, a Y3.3 precisa de um plano B.
+  - Riscos: se o token expirar mesmo no projeto Pessoal, a Y3.3 precisa de um plano B.
 
 - [x] **O2.0** Camada de operações local: toda escrita grava a linha e a operação com HLC numa transação (invariante 1). *(Veio da F1.3. Não é história de usuário: é a base de todas as histórias desta sprint. A Y3.1 fica com o log em arquivo e os testes de propriedade do merge.)*
   - [x] `tauri-plugin-sql` no `apps/app` com a migração `0001_esquema_v1.sql` registrada; conferir no desktop
@@ -335,6 +336,8 @@
 - [ ] **Y3.1** Toda alteração gera uma operação com HLC no log local (testes de propriedade do merge).
 - [ ] **Y3.2** Interface `ProvedorArmazenamento` + provedor **Pasta local**.
 - [ ] **Y3.3** Provedor **Google Drive** (`drive.file`).
+  - [ ] autorização perdida (revogada, expirada, 6 meses sem uso) não trava o app: ele continua local, mostra um aviso discreto com "Entrar de novo" e envia depois o que ficou pendente
+  - [ ] credenciais do Google num ponto só de configuração, para trocar de projeto se o app for distribuído (arquitetura §9)
 - [ ] **Y3.4** Como usuário, quero que alterações em campos diferentes do mesmo item, feitas offline em dois aparelhos, **não se percam**.
   - [ ] uma operação que chega **antes da criação do item** não se perde: o aparelho C lê o log de B (que renomeou a tarefa) antes do log de A (que a criou), e o título final é o de B. Caminhos: aplicar as operações de todos os logs ordenadas por HLC em cada rodada, ou guardar as de itens ainda desconhecidos numa tabela de pendentes até o item chegar. O merge por `UPDATE` condicional sozinho perde essa alteração em silêncio, porque `titulo`, `area_id` e `ordem` são `NOT NULL` e não há linha provisória *(revisão da F1.3)*
   - [ ] teste de propriedade: as mesmas operações aplicadas em qualquer ordem dão o mesmo banco

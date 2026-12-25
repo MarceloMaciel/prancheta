@@ -433,10 +433,12 @@ O lembrete é crítico (princípio 3). Implementado num **plugin Kotlin próprio
 | Google Drive | OAuth 2 + PKCE, navegador do sistema, redirect loopback `127.0.0.1` | **Authorization API do Google Play Services** via plugin Kotlin (o Google desativou o redirect por esquema customizado para novos clientes Android) |
 | OneDrive (pós-MVP) | MSAL / PKCE | Redirect `msauth://` |
 
-**Projeto Google Cloud (uso pessoal):** tela de consentimento "Externo", escopo `drive.file` (não sensível).
+**Projeto Google Cloud no MVP:** tipo de usuário **Pessoal**, escopo `drive.file` (não sensível).
 
-- Em modo "Teste", o refresh token expira em 7 dias.
-- Para evitar isso, publicar "Em produção". Com escopos não sensíveis, não é preciso verificação. **Confirmar no spike.**
+- Só a conta Google que criou o projeto consegue entrar. Não exige publicação nem verificação e, segundo o Google, não tem a expiração de 7 dias do "Externo" em "Teste". Conferência em 2027-01-02 (S2.1).
+- O tipo não muda depois de criado: um projeto "Externo" não vira Pessoal, nem o contrário.
+- O consentimento vale para o projeto: depois do login no desktop, o Android autorizou sem pedir nada (2026-12-25).
+- **Se o app for distribuído:** criar um projeto "Externo" "Em produção", com página inicial e Política de Privacidade públicas (rascunhos em `site/`, ainda não publicados; rever a política antes), e trocar as credenciais. Só a conexão com o Drive depende disso; o uso sem nuvem, não. Com `drive.file`, o projeto novo não enxerga os arquivos do antigo: os dados são reenviados a partir do aparelho.
 
 ---
 
@@ -553,3 +555,4 @@ O MVP nasce com **um tema só, o Elétrico**, em modo claro e escuro. O visual �
 | 2026-12-25 | **Um tema só no MVP: Elétrico, claro e escuro.** Papel e caneta e Maré cortados; os Ajustes ficam só com o modo; tokens de prévia removidos. Tema novo de cores já é possível por código. Substitui a decisão de 2026-12-13 sobre os três temas (§12.1) | Decisão do autor: três temas multiplicavam por 3 o desenho e a conferência de cada tela. Os tokens semânticos já garantem a troca barata depois |
 | 2026-12-25 | **Pós-MVP: tema muda a aparência inteira, não só cores** (relevo, textura, fonte, ícones, efeitos), num **pacote importável e validado**, só com dados, descrito por tipo de peça; layout e navegação ficam fixos; um tema pode ter um modo só. **Plugins que executam código e CSS livre descartados** (§12.1) | Ideia do autor: temas com "vibe" (Windows 3.0, terminal, Lain, Frutiger Aero). Dados bastam para isso; código de terceiros ameaça as invariantes 1, 4 e 5. Não se constrói agora para não atrasar o MVP |
 | 2026-12-25 | **Instaladores num workflow manual do GitHub** (F2.0): NSIS no Windows, AppImage no Linux e APK só arm64. O APK é build de release **assinado com a chave de debug do autor**, no próprio workflow (`apksigner`), sem mexer no Gradle; sem cache de Rust nem action de terceiros além da do pnpm | O build de debug tem ~350 MB e é lento; o de release tem ~9 MB. A mesma chave do `tauri android dev` deixa instalar por cima sem perder dados. A chave definitiva fica para a P8.4 |
+| 2026-12-25 | **Google Drive com projeto do tipo Pessoal no MVP**, no lugar do "Externo"; projeto "Externo" "Em produção" só se o app for distribuído (§9) | Só o autor usa o MVP. O "Externo" em "Teste" expira em 7 dias, e publicar exige página inicial e Política de Privacidade públicas |

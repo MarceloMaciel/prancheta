@@ -1,9 +1,11 @@
 # S1.3 · OAuth Google Drive — resultado
 
-**Status:** ✅ desktop e Android; falta só a verificação do refresh token "Em produção" (sprint 2)
+**Status:** ✅ desktop e Android; falta só confirmar, em 2027-01-02, que o refresh token do projeto Pessoal não expira (S2.1)
 **Data:** 2026-12-13
 
 ## Configuração (feita em 2026-12-13)
+
+> Substituída em 2026-12-25 por um projeto do tipo Pessoal; ver "Refresh token" abaixo.
 
 - Projeto "prancheta" no Google Cloud, tela de consentimento **Externo**, escopo `drive.file`, Google Drive API ativada, autor como usuário de teste.
 - Cliente **App para computador**: JSON em `%USERPROFILE%\.prancheta-spike\google-oauth-desktop.json` (fora do repositório).
@@ -37,10 +39,14 @@ Antes: gravar pelo desktop pelo menos uma vez (teste D3), para o Android encontr
 
 **Confirmado:** com `drive.file`, os clientes desktop e Android do mesmo projeto enxergam a mesma pasta e o mesmo arquivo. O desenho do sync se mantém.
 
-## Refresh token: Teste x Em produção
+## Refresh token: do "Teste" ao projeto Pessoal
 
-- Em "Teste", o refresh token expira em 7 dias. Data do primeiro login em Teste: **2026-12-13** (conferir em 2026-12-20; a tela mostra há quantos dias o token foi obtido)
-- Publicar "Em produção" e confirmar que não expira (verificação só fecha na sprint 2). Data da publicação: —
+- Em "Teste", o refresh token expira em 7 dias. Data do primeiro login em Teste: **2026-12-13**. A conferência de 2026-12-20 não foi feita.
+- Publicar "Em produção" exige página inicial e Política de Privacidade públicas. Como só o autor usa o app, não vale a pena agora.
+- **2026-12-25:** trocado por um projeto do tipo **Pessoal** (arquitetura §9 e §13), com clientes novos para desktop e Android. Segundo o Google, esse tipo não tem a expiração de 7 dias.
+  - Desktop: entrar, gravar e ler ✅
+  - Android: gravar e ler ✅, sem pedir login, porque o consentimento já tinha sido dado no desktop
+- **Conferir em 2027-01-02 ou depois:** gravar e ler no desktop sem novo login (a tela mostra há quantos dias o token foi obtido). Resultado: —
 
 ## Surpresas
 
@@ -51,4 +57,4 @@ Antes: gravar pelo desktop pelo menos uma vez (teste D3), para o Android encontr
 
 ## Conclusão
 
-**Passou** nos dois: login, criar pasta, gravar e ler o mesmo arquivo no desktop (PKCE + loopback) e no Android (Authorization API). Fica para a sprint 2 a confirmação do refresh token: expirar em 7 dias em "Teste" (conferir em 2026-12-20) e não expirar "Em produção".
+**Passou** nos dois: login, criar pasta, gravar e ler o mesmo arquivo no desktop (PKCE + loopback) e no Android (Authorization API). Fica para a sprint 2 (S2.1) confirmar que o refresh token não expira no projeto Pessoal.
