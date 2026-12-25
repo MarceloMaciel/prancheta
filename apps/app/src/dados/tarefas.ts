@@ -82,7 +82,7 @@ function gravarAvulsa(tarefaId: string, r: EscritaAvulsa): Promise<void> {
  * - Após conclusão (T2.6) e frequência (T2.7): ocorrência nova com o dia em que foi feita
  *   (`feitaEm`, hoje se não vier).
  * - Data fixa (T2.8): conclui a ocorrência atual, ou adianta a próxima se a atual já foi feita.
- * - Avulsa: marca a tarefa e conclui a ocorrência `unica`, juntas.
+ * - Avulsa: marca a tarefa e conclui a ocorrência `unica`, juntas. Já concluída: só devolve o ID.
  */
 export async function concluirTarefa(id: string, feitaEm?: DataLocal): Promise<string | null> {
   const tarefa = await lerExistente(id);
@@ -104,7 +104,7 @@ export async function concluirTarefa(id: string, feitaEm?: DataLocal): Promise<s
       const unicaId = idDaOcorrenciaUnica(id);
       const r = conclusaoAvulsa(tarefa, await lerOcorrencia(unicaId), agora);
       await gravarAvulsa(id, r);
-      return r.tarefa || r.ocorrencia ? unicaId : null;
+      return unicaId;
     }
   }
 }

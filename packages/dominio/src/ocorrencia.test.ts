@@ -6,6 +6,7 @@ import {
   concluiPorOcorrencia,
   conclusaoAvulsa,
   conclusaoDataFixa,
+  conclusaoNoDetalhe,
   desfazerConclusaoAvulsa,
   desfazerOcorrencia,
   diasFeitos,
@@ -518,5 +519,27 @@ describe("ultimaConclusao (T2.13)", () => {
     expect(ultimaConclusao([desfeita, pendente, ocorrencia("2026-W50")])).toBeNull();
     const unica = ocorrencia(REFERENCIA_UNICA);
     expect(ultimaConclusao([unica])).toBe(unica);
+  });
+});
+
+describe("conclusaoNoDetalhe (T2.13)", () => {
+  const antiga = ocorrencia("2026-12-01", { id: "antiga", nota: "A" });
+  const recente = ocorrencia("2026-12-20", { id: "recente" });
+
+  it("avulsa que já foi recorrente: mostra a única, não a conclusão antiga com data", () => {
+    const avulsa = tarefa({ recorrencia: null, concluidaEm: AGORA });
+    const unica = ocorrencia(REFERENCIA_UNICA, { id: idDaOcorrenciaUnica(avulsa.id), nota: "B" });
+    expect(conclusaoNoDetalhe(avulsa, [antiga, unica], null)).toBe(unica);
+    expect(conclusaoNoDetalhe(avulsa, [antiga], null)).toBeNull();
+  });
+
+  it("a conclusão pedida vale mais que a mais recente (fiz em outro dia)", () => {
+    expect(conclusaoNoDetalhe(tarefa(), [antiga, recente], "antiga")).toBe(antiga);
+    expect(conclusaoNoDetalhe(tarefa(), [antiga, recente], null)).toBe(recente);
+  });
+
+  it("se a pedida foi desfeita, volta para a última", () => {
+    const desfeita = { ...antiga, apagadoEm: AGORA };
+    expect(conclusaoNoDetalhe(tarefa(), [desfeita, recente], "antiga")).toBe(recente);
   });
 });

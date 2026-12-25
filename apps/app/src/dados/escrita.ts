@@ -96,7 +96,10 @@ export interface Escrita {
 
 /**
  * Grava várias escritas numa transação só (concluir a avulsa marca a tarefa e a ocorrência, T2.13):
- * ou todas entram, ou nenhuma. Cada uma ganha o seu HLC, na ordem da lista.
+ * se uma falhar no banco, nenhuma entra. Cada uma ganha o seu HLC, na ordem da lista.
+ *
+ * "Não encontrado" só se sabe pelas linhas afetadas, depois do commit: as outras já entraram. Quem
+ * chama lê os itens antes, e linha nunca é apagada de verdade, então é um erro de programação.
  */
 export async function gravarJuntas(escritas: readonly Escrita[]): Promise<void> {
   if (escritas.length === 0) return;

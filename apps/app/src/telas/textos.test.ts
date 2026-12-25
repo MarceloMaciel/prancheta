@@ -1,6 +1,6 @@
 import { AREA_PESSOAL_ID, ESPACO_PADRAO_ID, type Ocorrencia, type Tarefa } from "@prancheta/dominio";
 import { describe, expect, it } from "vitest";
-import { textoDaSituacao, textoDepoisDeConcluir } from "./textos";
+import { rotuloDaNota, textoDaSituacao, textoDepoisDeConcluir } from "./textos";
 
 // 2026-12-17 é uma quinta-feira.
 const HOJE = "2026-12-17";
@@ -77,5 +77,16 @@ describe("textoDaSituacao", () => {
     const base = { tipo: "data_fixa", atual: "2026-12-10", proxima: "2027-01-10" } as const;
     expect(textoDaSituacao({ ...base, atualFeita: false }, HOJE)).toBe("A de 10 de dez está por fazer");
     expect(textoDaSituacao({ ...base, atualFeita: true }, HOJE)).toBe("Feita · próxima: 10 de jan de 2027");
+  });
+});
+
+describe("rotuloDaNota", () => {
+  it("diz de qual conclusão é a nota", () => {
+    const t = tarefa({ tipo: "apos_conclusao", intervalo: 3, unidade: "mes" });
+    const antes = feita("2026-12-05");
+    const ultima = feita("2026-12-15");
+    expect(rotuloDaNota(t, ultima, [antes, ultima], HOJE)).toBe("Nota da última vez");
+    expect(rotuloDaNota(t, antes, [antes, ultima], HOJE)).toBe("Nota de 5 de dez");
+    expect(rotuloDaNota({ ...t, concluidaEm: 1 }, antes, [antes], HOJE)).toBe("Nota da conclusão");
   });
 });

@@ -4,6 +4,7 @@
 // editor Repetir, que monta a repetição inteira antes de gravar.
 
 import {
+  conclusaoNoDetalhe,
   type DataLocal,
   dataLocalDe,
   descreverPrazo,
@@ -19,7 +20,6 @@ import {
   sugerirAoAdiar,
   TAMANHO_MAXIMO_NOTA,
   type Tarefa,
-  ultimaConclusao,
   voltaEm,
 } from "@prancheta/dominio";
 import { useEffect, useState } from "react";
@@ -28,10 +28,12 @@ import { IconeVoltar } from "../componentes/Icones";
 import { SeletorArea } from "../componentes/SeletorArea";
 import { SugestaoAdiamento } from "../componentes/SugestaoAdiamento";
 import type { Dados } from "../dados/useDados";
-import { NOMES_QUANDO, textoDaSituacao } from "./textos";
+import { NOMES_QUANDO, rotuloDaNota, textoDaSituacao } from "./textos";
 
 interface Props {
   tarefa: Tarefa;
+  /** Conclusão cuja nota mostrar (o "Ver" de "Nota guardada"); `null`: a última. */
+  conclusaoId: string | null;
   dados: Dados;
   aoFechar: () => void;
   aoEditar: (mudancas: EdicaoTarefa) => void;
@@ -66,9 +68,10 @@ export function Detalhe(props: Props) {
   const [outroDia, setOutroDia] = useState<DataLocal | null>(null);
   const hoje = dataLocalDe(Date.now());
   const rec = recorrenciaDaTarefa(tarefa);
-  const situacao = situacaoDaRecorrencia(tarefa, dados.ocorrencias.get(tarefa.id) ?? [], hoje);
-  const ultima = ultimaConclusao(dados.ocorrencias.get(tarefa.id) ?? []);
-  const [notaConclusao, setNotaConclusao] = useState(ultima?.nota ?? "");
+  const ocorrencias = dados.ocorrencias.get(tarefa.id) ?? [];
+  const situacao = situacaoDaRecorrencia(tarefa, ocorrencias, hoje);
+  const conclusao = conclusaoNoDetalhe(tarefa, ocorrencias, props.conclusaoId);
+  const [notaConclusao, setNotaConclusao] = useState(conclusao?.nota ?? "");
   // A avulsa concluída continua abrindo no detalhe (pelo "Ver" do aviso da nota), para reabrir.
   // Vale a marca, seja qual for a repetição: uma tarefa marcada não aparece nas listas, e só
   // "Reabrir" limpa a marca. Por isso a repetição não muda enquanto ela está concluída.
@@ -90,7 +93,8 @@ export function Detalhe(props: Props) {
   useEffect(() => setTitulo(tarefa.titulo), [tarefa.titulo]);
   useEffect(() => setNotas(tarefa.notas ?? ""), [tarefa.notas]);
   useEffect(() => setPrazo(tarefa.prazo ?? ""), [tarefa.prazo]);
-  useEffect(() => setNotaConclusao(ultima?.nota ?? ""), [ultima?.nota]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: outra conclusão com a mesma nota também troca o campo
+  useEffect(() => setNotaConclusao(conclusao?.nota ?? ""), [conclusao?.id, conclusao?.nota]);
   useEffect(() => {
     if (!confirmarApagar) return;
     const t = setTimeout(() => setConfirmarApagar(false), 4000);
@@ -205,11 +209,11 @@ export function Detalhe(props: Props) {
             />
           </dd>
         </div>
-        {ultima && (
+        {conclusao && (
           <div className="campo">
             <dt>
               <label htmlFor="detalhe-nota-conclusao">
-                {concluida ? "Nota da conclusão" : "Nota da última vez"}
+                {rotuloDaNota(tarefa, conclusao, ocorrencias, hoje)}
               </label>
             </dt>
             <dd>
@@ -221,7 +225,8 @@ export function Detalhe(props: Props) {
                 placeholder="Como foi? O que lembrar da próxima vez?"
                 onChange={(e) => setNotaConclusao(e.target.value)}
                 onBlur={() =>
-                  notaConclusao !== (ultima.nota ?? "") && props.aoEscreverNota(ultima.id, notaConclusao)
+                  notaConclusao !== (conclusao.nota ?? "") &&
+                  props.aoEscreverNota(conclusao.id, notaConclusao)
                 }
               />
             </dd>

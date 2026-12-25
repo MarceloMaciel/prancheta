@@ -888,6 +888,7 @@ h2.rotulo {
 .aviso-nota .campo-texto {
   flex: 1;
   min-width: 0;
+  resize: none;
 }
 
 @media (min-width: 768px) {

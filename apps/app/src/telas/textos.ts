@@ -4,12 +4,14 @@ import {
   type Area,
   type DataLocal,
   descreverPrazo,
+  ehDataLocal,
   type FiltroArea,
   type Ocorrencia,
   type Quando,
   type SituacaoRecorrencia,
   situacaoDaRecorrencia,
   type Tarefa,
+  ultimaConclusao,
 } from "@prancheta/dominio";
 
 export const NOMES_QUANDO: Record<Quando, string> = {
@@ -98,4 +100,17 @@ export function textoDepoisDeConcluir(
     return textoDoProgresso(depois.progresso.feitas, depois.progresso.meta, depois.periodo);
   }
   return "";
+}
+
+/** Rótulo do campo da nota no detalhe: diz de qual conclusão ela é. */
+export function rotuloDaNota(
+  tarefa: Tarefa,
+  conclusao: Ocorrencia,
+  ocorrencias: readonly Ocorrencia[],
+  hoje: DataLocal,
+): string {
+  if (tarefa.concluidaEm !== null) return "Nota da conclusão";
+  if (conclusao.id === ultimaConclusao(ocorrencias)?.id || !ehDataLocal(conclusao.referencia))
+    return "Nota da última vez";
+  return `Nota de ${descreverPrazo(conclusao.referencia, hoje).curto}`;
 }

@@ -12,7 +12,8 @@ import {
   type Tarefa,
 } from "@prancheta/dominio";
 import { type ReactElement, useCallback, useState } from "react";
-import { Aviso, type DadosAviso } from "./componentes/Aviso";
+import { Aviso } from "./componentes/Aviso";
+import { type AcaoAviso, criarControleDeAvisos, type DadosAviso } from "./componentes/avisos";
 import { BarraCaptura } from "./componentes/BarraCaptura";
 import { FiltroArea } from "./componentes/FiltroArea";
 import { IconeAjustes, IconeEntrada, IconeTarefas } from "./componentes/Icones";
@@ -27,6 +28,7 @@ import {
   escreverNotaDaConclusao,
   quebrarTarefa,
 } from "./dados/tarefas";
+import { criarUmaPorVez } from "./dados/uma-por-vez";
 import { useDados } from "./dados/useDados";
 import { Ajustes } from "./telas/Ajustes";
 import { CaixaDeEntrada } from "./telas/CaixaDeEntrada";
@@ -46,10 +48,18 @@ export function App() {
   const { dados, erro, limparErro, agir, trocarFiltro } = useDados();
   const [tela, setTela] = useState<Tela>("tarefas");
   const [detalheId, setDetalheId] = useState<string | null>(null);
+  /** Conclusão cuja nota o detalhe mostra; `null`: a última. */
+  const [conclusaoAberta, setConclusaoAberta] = useState<string | null>(null);
+  const abrirDetalhe = (id: string, conclusaoId: string | null = null) => {
+    setDetalheId(id);
+    setConclusaoAberta(conclusaoId);
+  };
   const [areaEditando, setAreaEditando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<DadosAviso>();
-  const fecharAviso = useCallback(() => setAviso(undefined), []);
-  const avisar = (texto: string, acao?: DadosAviso["acao"]) => setAviso({ id: Date.now(), texto, acao });
+  const [avisos] = useState(() => criarControleDeAvisos(setAviso));
+  const [umaPorVez] = useState(criarUmaPorVez);
+  const fecharAviso = useCallback(() => avisos.trocar(undefined), [avisos]);
+  const avisar = (texto: string, ...acoes: AcaoAviso[]) => avisos.trocar({ id: Date.now(), texto, acoes });
 
   if (!dados) {
     return (
@@ -74,35 +84,44 @@ export function App() {
       feitaEm ?? hoje,
       hoje,
     );
-    const feita = await agir(() => concluirTarefa(tarefa.id, feitaEm));
+    // `agir` só termina depois de recarregar a lista: até lá, um segundo toque não conta.
+    const feita = await umaPorVez(tarefa.id, () => agir(() => concluirTarefa(tarefa.id, feitaEm)));
     if (!feita) return;
     if (detalheId === tarefa.id) setDetalheId(null);
     const ocorrenciaId = feita.valor;
     // A avulsa concluída de novo reaproveita a ocorrência, com a nota que já tinha (T2.13).
     const notaAntes = dados.ocorrencias.get(tarefa.id)?.find((o) => o.id === ocorrenciaId)?.nota ?? "";
-    setAviso({
-      id: Date.now(),
-      texto: `Concluída: ${tarefa.titulo}${depois ? `. ${depois}` : ""}`,
-      acao: { rotulo: "Desfazer", fazer: () => void agir(() => desfazerConclusao(tarefa.id, ocorrenciaId)) },
-      nota: ocorrenciaId
-        ? {
-            inicial: notaAntes,
-            salvar: async (texto) => {
-              const ok = (await agir(() => escreverNotaDaConclusao(ocorrenciaId, texto))) !== undefined;
-              if (ok && texto.trim())
-                avisar("Nota guardada", { rotulo: "Ver", fazer: () => setDetalheId(tarefa.id) });
-              return ok;
-            },
-          }
-        : undefined,
-    });
+    const desfazer: AcaoAviso = {
+      rotulo: "Desfazer",
+      fazer: () => void agir(() => desfazerConclusao(tarefa.id, ocorrenciaId)),
+    };
+    const avisarConclusao = (nota: string) =>
+      avisos.trocar({
+        id: Date.now(),
+        texto: `Concluída: ${tarefa.titulo}${depois ? `. ${depois}` : ""}`,
+        acoes: [desfazer],
+        nota: ocorrenciaId
+          ? {
+              inicial: nota,
+              gravar: async (texto) =>
+                (await agir(() => escreverNotaDaConclusao(ocorrenciaId, texto))) !== undefined,
+              aoGuardar: (texto) => {
+                const ver = { rotulo: "Ver", fazer: () => abrirDetalhe(tarefa.id, ocorrenciaId) };
+                // O "Desfazer" continua: na recorrente, o aviso é o único lugar para desfazer.
+                if (texto.trim()) avisar("Nota guardada", ver, desfazer);
+                else avisarConclusao("");
+              },
+            }
+          : undefined,
+      });
+    avisarConclusao(notaAntes);
   };
 
   const criar = async (titulo: string, areaId: string): Promise<boolean> => {
     const criada = await agir(() => criarTarefa(titulo, { areaId }));
     if (!criada) return false;
     const id = criada.valor;
-    const abrir = { rotulo: "Ver", fazer: () => setDetalheId(id) };
+    const abrir = { rotulo: "Ver", fazer: () => abrirDetalhe(id) };
     // O filtro não decide a área do item novo; se ele esconder a área, avisa (§3.5).
     if (!passaNoFiltro(areaId, dados.filtro, dados.areas, dados.areaPadraoId)) {
       const area = areaDeExibicao(areaId, dados.areas, dados.areaPadraoId);
@@ -167,13 +186,13 @@ export function App() {
       />
     );
   } else if (tela === "entrada") {
-    conteudo = <CaixaDeEntrada dados={dados} aoAbrir={setDetalheId} aoOrganizar={organizar} />;
+    conteudo = <CaixaDeEntrada dados={dados} aoAbrir={(id) => abrirDetalhe(id)} aoOrganizar={organizar} />;
   } else {
     conteudo = (
       <Tarefas
         dados={dados}
         aoConcluir={(t) => void concluir(t)}
-        aoAbrir={setDetalheId}
+        aoAbrir={(id) => abrirDetalhe(id)}
         aoEditar={(id, m) => agir(() => editarTarefa(id, m))}
       />
     );
@@ -247,6 +266,7 @@ export function App() {
           <Detalhe
             key={tarefaAberta.id}
             tarefa={tarefaAberta}
+            conclusaoId={conclusaoAberta}
             dados={dados}
             aoFechar={() => setDetalheId(null)}
             aoEditar={(m) => editar(tarefaAberta.id, m)}
@@ -268,7 +288,12 @@ export function App() {
         </aside>
       )}
 
-      <Aviso aviso={aviso} aoFechar={fecharAviso} />
+      <Aviso
+        aviso={aviso}
+        aoFechar={fecharAviso}
+        aoRascunhar={avisos.rascunhar}
+        aoGuardar={(texto) => void avisos.guardar(texto)}
+      />
     </div>
   );
 }

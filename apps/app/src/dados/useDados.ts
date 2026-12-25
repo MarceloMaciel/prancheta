@@ -17,7 +17,7 @@ import {
   lerAreaPadrao,
   lerPreferenciaLocal,
   listarAreas,
-  listarOcorrenciasDeRecorrentes,
+  listarOcorrenciasDasTelas,
   listarTarefas,
 } from "./leitura";
 import { garantirOcorrencias } from "./ocorrencias";
@@ -25,7 +25,7 @@ import { acompanharViradaDoDia } from "./virada-do-dia";
 
 export interface Dados {
   tarefas: Tarefa[];
-  /** Ocorrências das tarefas, em qualquer estado, por tarefa (próxima data, 3/5, nota da conclusão). */
+  /** Por tarefa, em qualquer estado; sem as das avulsas concluídas há muito tempo (`listarOcorrenciasDasTelas`). */
   ocorrencias: Map<string, Ocorrencia[]>;
   /** Todas, arquivadas incluídas, na ordem. */
   areas: Area[];
@@ -48,7 +48,7 @@ export function useDados() {
   const recarregar = useCallback(async () => {
     const [tarefas, ocorrencias, areas, areaPadraoId, filtroTexto] = await Promise.all([
       listarTarefas(),
-      listarOcorrenciasDeRecorrentes("todos"),
+      listarOcorrenciasDasTelas(Date.now()),
       listarAreas(),
       lerAreaPadrao(),
       lerPreferenciaLocal(PREFERENCIA_FILTRO_AREA),

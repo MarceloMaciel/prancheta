@@ -111,27 +111,46 @@ export async function listarOcorrencias(tarefaId: string): Promise<Ocorrencia[]>
   return linhas.map(ocorrenciaDaLinha);
 }
 
-/**
- * Todas as ocorrências (apagadas e arquivadas incluídas) das tarefas não apagadas, agrupadas por
- * tarefa: só as de data fixa (o que `garantirOcorrenciaAtual` precisa para saber o que já existe)
- * ou as de todas as tarefas, avulsas incluídas (próxima data e progresso, T2.5–T2.7; nota da
- * conclusão, T2.13).
- */
-export async function listarOcorrenciasDeRecorrentes(
-  tipos: "data_fixa" | "todos",
+/** Ocorrências, em qualquer estado, das tarefas não apagadas que passam no filtro, por tarefa. */
+async function ocorrenciasPorTarefa(
+  filtroTarefa: string,
+  args: unknown[] = [],
 ): Promise<Map<string, Ocorrencia[]>> {
   const db = await abrirBanco();
-  const filtro = tipos === "data_fixa" ? "json_extract(t.recorrencia, '$.tipo') = 'data_fixa'" : "1 = 1";
   const linhas = await db.select<LinhaOcorrencia[]>(
     "SELECT o.id, o.tarefa_id, o.referencia, o.concluida_em, o.arquivada_em, o.apagado_em, o.nota FROM ocorrencia o " +
-      `JOIN tarefa t ON t.id = o.tarefa_id WHERE t.apagado_em IS NULL AND ${filtro}`,
+      `JOIN tarefa t ON t.id = o.tarefa_id WHERE t.apagado_em IS NULL AND (${filtroTarefa})`,
+    args,
   );
   const porTarefa = new Map<string, Ocorrencia[]>();
   for (const linha of linhas) {
     const o = ocorrenciaDaLinha(linha);
-    porTarefa.set(o.tarefaId, [...(porTarefa.get(o.tarefaId) ?? []), o]);
+    const lista = porTarefa.get(o.tarefaId);
+    if (lista) lista.push(o);
+    else porTarefa.set(o.tarefaId, [o]);
   }
   return porTarefa;
+}
+
+/** As das tarefas de data fixa: o que `garantirOcorrenciaAtual` precisa para saber o que já existe. */
+export function listarOcorrenciasDeDataFixa(): Promise<Map<string, Ocorrencia[]>> {
+  return ocorrenciasPorTarefa("json_extract(t.recorrencia, '$.tipo') = 'data_fixa'");
+}
+
+/** Por quanto tempo a avulsa concluída continua na leitura das telas. */
+const AVULSA_CONCLUIDA_VISIVEL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * As que as telas usam (próxima data e progresso, T2.5–T2.7; nota da conclusão, T2.13):
+ * - das recorrentes;
+ * - das avulsas não concluídas: a `unica` de uma conclusão desfeita guarda a nota;
+ * - das avulsas concluídas há pouco, que ainda abrem no detalhe pelo "Ver" do aviso. As antigas
+ *   ficam de fora, senão a leitura cresceria para sempre; o histórico (H5.7) lê por tarefa.
+ */
+export function listarOcorrenciasDasTelas(agora: number): Promise<Map<string, Ocorrencia[]>> {
+  return ocorrenciasPorTarefa("t.recorrencia IS NOT NULL OR t.concluida_em IS NULL OR t.concluida_em >= ?1", [
+    agora - AVULSA_CONCLUIDA_VISIVEL_MS,
+  ]);
 }
 
 /** Todas as ocorrências de uma tarefa, em qualquer estado. */

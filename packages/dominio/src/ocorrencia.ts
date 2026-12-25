@@ -354,3 +354,23 @@ export function ultimaConclusao(ocorrencias: readonly Ocorrencia[]): Ocorrencia 
   }
   return ultima;
 }
+
+/**
+ * A conclusão cuja nota o detalhe mostra e edita:
+ * - a pedida (a que acabou de ganhar a nota), se ainda vale;
+ * - na tarefa marcada como concluída, a `unica`. Não a de data mais recente: uma tarefa que já se
+ *   repetiu tem conclusões antigas, com notas próprias;
+ * - nas outras, a última. `null` se não há nenhuma.
+ */
+export function conclusaoNoDetalhe(
+  tarefa: Tarefa,
+  ocorrencias: readonly Ocorrencia[],
+  pedidaId: Uuid | null,
+): Ocorrencia | null {
+  const valida = (id: Uuid) =>
+    ocorrencias.find((o) => o.id === id && o.concluidaEm !== null && o.apagadoEm === null);
+  const pedida = pedidaId === null ? undefined : valida(pedidaId);
+  if (pedida) return pedida;
+  if (tarefa.concluidaEm !== null) return valida(idDaOcorrenciaUnica(tarefa.id)) ?? null;
+  return ultimaConclusao(ocorrencias);
+}
