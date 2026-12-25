@@ -418,6 +418,24 @@
   - Abre a partir do detalhe da tarefa, da tela Hábitos e da seção Lembretes.
   - Camada: `packages/dominio`, `apps/app`
 
+- [ ] **H5.8** Como pessoa desorganizada, quero montar minha **rotina** (manhã, tarde, noite) e vê-la todo dia no Hoje, para fazer o básico sem ter que decidir nada. *(Avaliação de 2026-12-25; arquitetura §3.9.)*
+  - Rotina não é entidade: é uma tarefa `data_fixa` diária ou semanal com dias, com o campo `rotina` (`manha`, `tarde`, `noite`, `qualquer_hora`).
+  - O Hoje mostra o bloco da parte do dia atual; com tudo feito, ele recolhe ("Manhã feita"). Concluir é um toque, com desfazer.
+  - Não aparece nas listas de Tarefas, na Caixa de entrada nem na tela Hábitos; não tem "Adiar"; não conta nas 3 prioridades (H5.2).
+  - Não feita, sai na virada do dia, sem marca, sem contagem do que faltou e sem vermelho (invariante 6). Teste: rotina de seg a sex não feita na sexta não aparece no sábado.
+  - Aviso opcional por parte do dia, um só para o bloco, com a garantia da A4.4 e em todas as áreas.
+  - Ao passar de 3 itens numa parte do dia, o app sugere começar pequeno, sem impedir.
+  - Respeita o filtro de área.
+  - [ ] migração nova: coluna `rotina` em `tarefa`
+  - [ ] domínio: validar `rotina` só com a recorrência aceita; itens da rotina de hoje por parte do dia, em TS puro com testes de datas fixas
+  - [ ] listas de Tarefas filtram as rotinas; concluir a de hoje não adianta a próxima
+  - [ ] interface: bloco no Hoje, criar e editar a rotina, celular e desktop, nos 3 temas
+  - [ ] aviso por bloco, recalculado a partir do banco (invariante 8)
+  - Camada: `packages/dominio`, `apps/app`, `plugins/android-alarmes`
+  - Riscos: depende da H5.1 (Hoje) e, para o aviso, da A4.4. Aumenta uma sprint já cheia; rever a capacidade no início da sprint 5.
+  - Dúvida: o que acontece com o item da manhã não feito quando chega a tarde? Proposta: continua acessível no bloco, recolhido e sem marca, até o fim do dia.
+  - Dúvida: a que horas começa cada parte do dia, e onde fica guardado o horário do aviso (por aparelho ou sincronizado)? Decidir no início da sprint 5.
+
 **Capacidade (2026-12-17):** H5.5, H5.6 e H5.7 somam ~5 dias a uma sprint que já tinha o parser (C5.1) e o Hoje. Revisar no início da sprint 5.
 
 ---

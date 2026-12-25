@@ -210,6 +210,30 @@ A **Área** é o agrupador maior do app: separa as frentes da vida da pessoa. O 
 - **Histórico por item:** lista das conclusões com data, intervalo desde a anterior, nota e anexos. Serve aos hábitos ("como foi da última vez") e aos lembretes.
 - **Painel ao longo do tempo** (mapa de calor, totais por hábito) e **padrões** ("você costuma ir à academia terça e quinta") ficam no pós-MVP. Os dados já existem nas ocorrências. A mesma regra vale: mostrar o que foi feito, nunca o que faltou. Gráficos em SVG próprio, sem dependência nova.
 
+### 3.9 Rotina: tarefa com parte do dia
+
+**Rotina é o que a pessoa faz todo dia, sem precisar decidir** ("tomar café", "arrumar a cama", "separar a roupa de amanhã"). Não é entidade nova: é uma `Tarefa` recorrente `data_fixa`, **diária ou semanal com dias** (ex.: seg a sex), com o campo **`rotina`** preenchido: `manha`, `tarde`, `noite` ou `qualquer_hora`. Vazio, não é rotina. A marca é explícita porque nem toda tarefa diária ou semanal é rotina.
+
+| | Pergunta que responde | Recorrência |
+|---|---|---|
+| **Rotina** | O que faço todo dia, sem pensar? | `data_fixa` diária ou semanal com dias |
+| **Hábito** (§3.6) | Quanto tenho feito? Há quanto tempo? | `frequencia`, `apos_conclusao` |
+| **Lembrete** (§3.7) | Qual é a dose de agora? | `data_fixa` com horários e término |
+
+**"Inegociável" descreve o app, não a pessoa** (princípio 2, invariante 6):
+
+- **Aparece sempre** nos seus dias, sem ser escolhida. Não tem "Adiar" nem sugestão de adiamento (§3.4) e não conta nas 3 prioridades do dia (H5.2).
+- **Vale só no próprio dia.** Diferente da `data_fixa` comum, que fica visível até a próxima data (§3.3), a rotina não feita sai na virada do dia: a de sexta não aparece no sábado. Concluir a de hoje não adianta a próxima.
+- **Recomeça limpa.** Sem sequência quebrada, sem contar o que faltou, sem vermelho.
+
+**Onde aparece:** num bloco próprio no **Hoje**, que mostra a parte do dia atual e recolhe quando tudo está feito ("Manhã feita"). Não é aba nova. **Não aparece** nas listas de Tarefas nem na tela Hábitos. Respeita o filtro de área.
+
+**Aviso opcional por bloco**, não por item ("Rotina da manhã" às 7h), com a garantia da §7 e em todas as áreas, qualquer que seja o filtro. Um aviso por item viraria ruído e enfraqueceria os lembretes importantes.
+
+**Começar pequeno:** o app sugere até 3 itens por parte do dia, sem impedir mais.
+
+**Fora do MVP:** sequências, estatísticas e modelos prontos de rotina.
+
 ---
 
 ## 4. Captura rápida e voz
@@ -520,3 +544,4 @@ O visual da Prancheta é **trocável por tema**. Trocar de tema é escolher outr
 | 2026-12-17 | **Widget Android só de leitura e janela compacta na bandeja (Windows e Linux), no pós-MVP**; widget nativo do Windows 11 descartado; gravar fora da camada TS (fila de ações nativas) fica em aberto (§7.1) | Decisão do autor: baixa prioridade. Só leitura não toca na invariante 1; a janela Tauri reaproveita o React |
 | 2026-12-17 | **Adiar grava `adiada_ate`** (data local, migração 0003), campo sincronizado separado de `horario_agendado`; o `quando` não muda (Hoje volta amanhã, Esta semana volta na próxima segunda); a adiada some das listas até a data e o resumo conta quantas; escolher o `quando` à mão limpa `adiada_ate`; `adiamentos` nunca zera. "Quebrar" cria as partes na mesma área e com o mesmo `quando` e só depois apaga a original (T2.9, §3.4) | Decisão do autor: `horario_agendado` é da Agenda e dos lembretes (A4); misturar "adiada" com "agendada" confundiria os alarmes. Sumir até a data é o "continua Hoje no dia seguinte" do critério, sem uma seção a mais |
 | 2026-12-17 | **Concluir a avulsa grava a tarefa e a ocorrência `unica` numa transação só** (`gravarJuntas` em `dados/escrita.ts`, um HLC por escrita, na ordem); a marca `concluidaEm` da tarefa continua, porque as listas leem dela. **Desfazer decide pelo ID**: ocorrência de ID determinístico (`unica` e a da data) tem `concluidaEm` limpo e guarda a nota; a de UUIDv7 é apagada logicamente. Nota de conclusão com até 500 letras, sem espaços nas pontas; vazio limpa (T2.13, §3.8) | Concluir não pode deixar a tarefa marcada sem a ocorrência, nem o contrário. Decidir pelo ID, e não pela recorrência de agora, acerta mesmo se a tarefa mudou de tipo depois de concluída. Na recorrente desfeita a nota fica na ocorrência apagada e não volta ao concluir de novo (é outra conclusão) |
+| 2026-12-25 | **Rotina é `Tarefa` com o campo `rotina`** (`manha`, `tarde`, `noite`, `qualquer_hora` ou vazio), só em `data_fixa` diária ou semanal com dias; bloco próprio no Hoje, fora das listas de Tarefas e da tela Hábitos; sem adiar; vale só no próprio dia e recomeça limpa; aviso opcional por bloco, não por item (§3.9, H5.8) | Ideia do autor: o público precisa de um lugar para o que é diário e não se decide. A `data_fixa` ficava fora dos Hábitos e se misturava com contas e prazos. "Inegociável" vira comportamento do app, não cobrança (invariante 6) |
