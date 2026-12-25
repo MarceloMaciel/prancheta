@@ -1,5 +1,5 @@
-// Detalhe da tarefa (T2.1, T2.3–T2.9, T2.12, T2.13): título, quando, repetição, prazo, área, notas
-// e a nota da última conclusão.
+// Detalhe da tarefa (T2.1, T2.3–T2.10, T2.12, T2.13): título, quando, repetição, prazo, área, tags,
+// notas e a nota da última conclusão.
 // Cada campo grava ao sair dele (ou na hora, nos botões); não há botão "Salvar", a não ser no
 // editor Repetir, que monta a repetição inteira antes de gravar.
 
@@ -19,6 +19,7 @@ import {
   somarDias,
   sugerirAoAdiar,
   TAMANHO_MAXIMO_NOTA,
+  TAMANHO_MAXIMO_TAG,
   type Tarefa,
   voltaEm,
 } from "@prancheta/dominio";
@@ -43,6 +44,8 @@ interface Props {
   aoReabrir: () => void;
   /** Escreve a nota de uma conclusão (T2.13); texto vazio limpa. */
   aoEscreverNota: (ocorrenciaId: string, texto: string) => void;
+  aoPorTag: (texto: string) => void;
+  aoTirarTag: (tag: string) => void;
   aoApagar: () => void;
   aoAdiar: () => void;
   /** Resolve `true` se quebrou (e então o detalhe fecha). */
@@ -61,6 +64,7 @@ export function Detalhe(props: Props) {
   const [notas, setNotas] = useState(tarefa.notas ?? "");
   // O campo de data muda a cada dígito do ano (0002, 0020, 0202, 2027): só grava ao sair dele.
   const [prazo, setPrazo] = useState(tarefa.prazo ?? "");
+  const [novaTag, setNovaTag] = useState("");
   const [confirmarApagar, setConfirmarApagar] = useState(false);
   const [editandoRepeticao, setEditandoRepeticao] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
@@ -103,6 +107,12 @@ export function Detalhe(props: Props) {
 
   const salvarPrazo = () => {
     if (prazo !== (tarefa.prazo ?? "")) aoEditar({ prazo: prazo || null });
+  };
+
+  const porTag = () => {
+    if (novaTag.trim() === "") return;
+    props.aoPorTag(novaTag);
+    setNovaTag("");
   };
 
   const salvarTitulo = () => {
@@ -192,6 +202,38 @@ export function Detalhe(props: Props) {
               aoTrocar={(areaId) => aoEditar({ areaId })}
               className="seletor-area-largo"
             />
+          </dd>
+        </div>
+        <div className="campo">
+          <dt id="detalhe-tags">Tags</dt>
+          <dd>
+            <ul className="fichas" aria-labelledby="detalhe-tags">
+              {tarefa.tags.map((tag) => (
+                <li key={tag} className="chip">
+                  #{tag}
+                  <button
+                    type="button"
+                    className="botao-texto"
+                    aria-label={`Tirar a tag ${tag}`}
+                    onClick={() => props.aoTirarTag(tag)}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              <li>
+                <input
+                  className="chip chip-novo"
+                  aria-label="Nova tag"
+                  placeholder="+ tag"
+                  maxLength={TAMANHO_MAXIMO_TAG}
+                  value={novaTag}
+                  onChange={(e) => setNovaTag(e.target.value)}
+                  onBlur={porTag}
+                  onKeyDown={(e) => e.key === "Enter" && porTag()}
+                />
+              </li>
+            </ul>
           </dd>
         </div>
         <div className="campo">

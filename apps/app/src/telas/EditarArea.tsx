@@ -70,7 +70,7 @@ export function EditarArea({ area, ehPadrao, aoVoltar, aoEditar, aoArquivar, aoD
       <p className="rotulo" id="area-apelidos">
         Apelidos
       </p>
-      <ul className="apelidos" aria-labelledby="area-apelidos">
+      <ul className="fichas" aria-labelledby="area-apelidos">
         {area.apelidos.map((a) => (
           <li key={a} className="chip">
             {a}

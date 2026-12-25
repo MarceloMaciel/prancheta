@@ -267,10 +267,13 @@
   - [x] no 3º adiamento, cartão gentil com: quebrar, mover para Algum dia, apagar, ou "só adiar" *(`componentes/SugestaoAdiamento.tsx`, também "Deixar como está")*
   - [x] "quebrar" no MVP: cria tarefas novas na mesma área a partir de linhas digitadas e apaga (logicamente) a original *(as partes herdam o "quando"; a original só é apagada depois de criar todas)*
   - ~~Dúvida: "adiar para amanhã" precisa de um campo de data (ex.: `adiadaAte`)? O modelo atual não tem. Proposta: usar `horarioAgendado` só com a data, sem criar campo.~~ Campo novo `adiada_ate` (migração 0003), separado do `horario_agendado`; a adiada some até a data (decisão do autor, 2026-12-17, §13).
-- [ ] **T2.10** Como usuário, quero etiquetar tarefas com **tags** livres, que cruzam áreas.
+- [~] **T2.10** Como usuário, quero etiquetar tarefas com **tags** livres, que cruzam áreas.
   - *("Projetos simples" saiu em 2026-12-13: o agrupador maior agora é a Área, T2.12.)*
-  - [ ] campo `tags[]`, edição no detalhe, filtro por tag na lista
-  - Riscos: `#trabalho` já é menção de área no parser (§3.5); tag com `#` exige regra de desempate na C5.1.
+  - [x] campo `tags[]`, edição no detalhe, filtro por tag na lista *(`packages/dominio/src/tags.ts`, `componentes/FiltroTag.tsx`. A coluna já existia na 0001, sem migração nova. "Médico" e "medico" são a mesma tag, e vale a grafia já usada; até 30 letras. O filtro é uma tag por vez, só na tela Tarefas, soma com o de área e não é lembrado. Etiquetar não tira da Caixa de entrada; as partes de uma tarefa quebrada herdam as tags. Código pronto em 2026-12-25)*
+  - [ ] conferir no desktop e no aparelho: pôr tag com Enter e saindo do campo; tirar com "×", também com texto no campo; a tag aparece no item; filtrar, com o filtro de área em Tudo e numa área; tirar a tag da última tarefa filtrada volta a mostrar todas; quebrar uma tarefa com tag
+  - Sem tela no Penpot: reaproveita os chips de apelidos e do filtro de área.
+  - Riscos: `#trabalho` já é menção de área no parser (§3.5); tag com `#` exige regra de desempate na C5.1. Tag aceita espaço ("casa nova"), que `#` no meio de um texto não delimita: decidir na C5.1 também.
+  - Limitação: `tags` é um campo só na sync (LWW). Pôr tags diferentes na mesma tarefa, offline em dois aparelhos, mantém a lista mais recente; a outra vai para o histórico (Y3.5).
 - [~] **T2.11** Como usuário, quero **escolher o modo** (sistema, claro, escuro), para ler com conforto. *(Reduzida em 2026-12-25: a escolha de tema saiu do MVP, arquitetura §12.1.)*
   - A troca é imediata, sem reiniciar. O modo "sistema" acompanha o claro/escuro do aparelho em tempo real.
   - A escolha fica nas preferências do aparelho, fora da sync (arquitetura §12.1). No primeiro uso, o modo segue o sistema.

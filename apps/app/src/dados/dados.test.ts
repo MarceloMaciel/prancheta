@@ -169,6 +169,55 @@ describe("listarOcorrenciasDasTelas", () => {
   });
 });
 
+describe("tags (T2.10)", () => {
+  it("põe e tira, com a grafia que outra tarefa já usa", async () => {
+    const a = await novaTarefa("Dentista");
+    const b = await novaTarefa("Exame");
+    await tarefas.porTag(a, "#Médico");
+    await tarefas.porTag(b, "medico");
+    await tarefas.porTag(b, "casa");
+    expect((await leitura.lerTarefa(b))?.tags).toEqual(["Médico", "casa"]);
+
+    await tarefas.tirarTag(b, "Médico");
+    expect((await leitura.lerTarefa(b))?.tags).toEqual(["casa"]);
+    expect((await leitura.lerTarefa(a))?.tags).toEqual(["Médico"]);
+  });
+
+  it("pôr uma e tirar outra ao mesmo tempo: valem as duas mudanças", async () => {
+    const id = await novaTarefa("Dentista");
+    await tarefas.porTag(id, "casa");
+    await tarefas.porTag(id, "mercado");
+    await Promise.all([tarefas.porTag(id, "saúde"), tarefas.tirarTag(id, "casa")]);
+    expect((await leitura.lerTarefa(id))?.tags).toEqual(["mercado", "saúde"]);
+  });
+
+  it("uma tag recusada não trava as seguintes", async () => {
+    const id = await novaTarefa("Dentista");
+    await expect(tarefas.porTag(id, "#")).rejects.toThrow("A tag precisa de um nome.");
+    await tarefas.porTag(id, "casa");
+    expect((await leitura.lerTarefa(id))?.tags).toEqual(["casa"]);
+  });
+
+  it("repetir a tag não gera operação", async () => {
+    const id = await novaTarefa("Dentista");
+    await tarefas.porTag(id, "casa");
+    const antes = operacoes();
+    await tarefas.porTag(id, "#Casa");
+    expect(operacoes()).toEqual(antes);
+  });
+
+  it("as partes de uma tarefa quebrada herdam as tags", async () => {
+    const id = await novaTarefa("Arrumar a casa");
+    await tarefas.porTag(id, "casa");
+    expect(await tarefas.quebrarTarefa(id, "Sala\nCozinha")).toBe(2);
+    const partes = await leitura.listarTarefas();
+    expect(partes.map((t) => [t.titulo, t.tags])).toEqual([
+      ["Sala", ["casa"]],
+      ["Cozinha", ["casa"]],
+    ]);
+  });
+});
+
 describe("toque duplo em concluir (T2.13)", () => {
   it("o segundo toque, antes de o primeiro terminar, não faz nada", async () => {
     const id = await novaTarefa("Dentista");

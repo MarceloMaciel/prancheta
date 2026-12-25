@@ -6,18 +6,23 @@ import {
   agruparPorQuando,
   chaveParaMover,
   dataLocalDe,
+  estaAdiada,
   filtrarPorArea,
+  filtrarPorTag,
   type GrupoTarefas,
+  mesmaTag,
   naCaixaDeEntrada,
   pendente,
   type Quando,
   situacaoDaRecorrencia,
   type Tarefa,
+  tagsEmUso,
 } from "@prancheta/dominio";
 import { useState } from "react";
+import { FiltroTag } from "../componentes/FiltroTag";
 import type { Dados } from "../dados/useDados";
 import { ItemTarefa } from "./ItemTarefa";
-import { NOMES_QUANDO, plural, resumoDoFiltro } from "./textos";
+import { NOMES_QUANDO, plural, resumoDaTag, resumoDoFiltro } from "./textos";
 
 interface Props {
   dados: Dados;
@@ -38,12 +43,23 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
     void aoEditar(id, { ordem }).finally(() => setMovendo(false));
   };
   const [algumDiaAberto, setAlgumDiaAberto] = useState(false);
+  const [tagEscolhida, setTagEscolhida] = useState<string | null>(null);
   const hoje = dataLocalDe(Date.now());
 
   const foraDaCaixa = dados.tarefas.filter((t) => pendente(t) && !naCaixaDeEntrada(t));
-  const { visiveis, escondidas } = filtrarPorArea(foraDaCaixa, dados.filtro, dados.areas, dados.areaPadraoId);
+  const { visiveis: daArea, escondidas } = filtrarPorArea(
+    foraDaCaixa,
+    dados.filtro,
+    dados.areas,
+    dados.areaPadraoId,
+  );
+  const tags = tagsEmUso(daArea);
+  // Se nenhuma tarefa da lista tem mais a tag escolhida, vale sem filtro, para nada parecer sumido.
+  const tag = tags.find((t) => tagEscolhida !== null && mesmaTag(t, tagEscolhida)) ?? null;
+  const visiveis = tag === null ? daArea : filtrarPorTag(daArea, tag);
   const grupos = agruparPorQuando(visiveis, hoje);
   const mostradas = visiveis.length - grupos.adiadas;
+  const semATag = daArea.filter((t) => !estaAdiada(t, hoje)).length - mostradas;
 
   const secao = (grupo: GrupoTarefas) => {
     const lista = grupos[grupo];
@@ -116,10 +132,12 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
           varios: "para fazer",
           semFiltro: "Uma coisa de cada vez.",
         })}
+        {tag !== null && ` ${resumoDaTag(tag, semATag)}`}
         {grupos.adiadas > 0 &&
           ` Mais ${plural(grupos.adiadas, "adiada, que volta", "adiadas, que voltam")} no dia certo.`}
       </p>
-      {mostradas === 0 && (
+      <FiltroTag tags={tags} ativa={tag} aoTrocar={setTagEscolhida} />
+      {mostradas === 0 && tag === null && (
         <p className="vazio">
           Nenhuma tarefa com "quando" por aqui. O que você capturar vai para a Caixa de entrada; de lá, um
           toque traz para Hoje, Esta semana ou Algum dia.

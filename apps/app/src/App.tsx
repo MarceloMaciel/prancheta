@@ -26,7 +26,9 @@ import {
   desfazerConclusao,
   editarTarefa,
   escreverNotaDaConclusao,
+  porTag,
   quebrarTarefa,
+  tirarTag,
 } from "./dados/tarefas";
 import { criarUmaPorVez } from "./dados/uma-por-vez";
 import { useDados } from "./dados/useDados";
@@ -275,6 +277,8 @@ export function App() {
             aoEscreverNota={(ocorrenciaId, texto) =>
               void agir(() => escreverNotaDaConclusao(ocorrenciaId, texto))
             }
+            aoPorTag={(texto) => void agir(() => porTag(tarefaAberta.id, texto))}
+            aoTirarTag={(tag) => void agir(() => tirarTag(tarefaAberta.id, tag))}
             aoAdiar={() => void adiar(tarefaAberta)}
             aoQuebrar={(texto) => quebrar(tarefaAberta, texto)}
             aoApagar={() =>

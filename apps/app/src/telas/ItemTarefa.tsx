@@ -67,6 +67,11 @@ export function ItemTarefa(p: Props) {
           )}
           {tarefa.prazo && <Prazo prazo={tarefa.prazo} hoje={p.hoje} />}
           <MarcadorArea area={areaDeExibicao(tarefa.areaId, p.areas, p.areaPadraoId)} />
+          {tarefa.tags.map((tag) => (
+            <span key={tag} className="item-tag">
+              #{tag}
+            </span>
+          ))}
         </span>
       </button>
       {p.mover ? (

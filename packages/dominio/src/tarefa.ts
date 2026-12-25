@@ -8,6 +8,7 @@ import { ESPACO_PADRAO_ID } from "./esquema";
 import { concluiPorOcorrencia } from "./ocorrencia";
 import { type ChaveOrdem, ehChaveOrdemValida } from "./ordem";
 import { type DataLocal, ehDataLocal, type Recorrencia, validarRecorrencia } from "./recorrencia";
+import { validarTag } from "./tags";
 import { ehUuidV7, type Uuid } from "./uuid";
 
 export const QUANDO = ["hoje", "semana", "algum_dia"] as const;
@@ -111,6 +112,8 @@ export interface DadosNovaTarefa {
   notas?: string | null;
   /** As partes de uma tarefa quebrada (T2.9) herdam o "quando" da original. */
   quando?: Quando | null;
+  /** As partes de uma tarefa quebrada também herdam as tags (T2.10). */
+  tags?: readonly string[];
 }
 
 /** Campos da criação. Tudo que não vem aqui fica no padrão do banco (sem quando, sem prazo…). */
@@ -125,6 +128,7 @@ export function novaTarefa(dados: DadosNovaTarefa): CamposTarefa {
   if (notas !== null) campos.notas = notas;
   const quando = validarQuando(dados.quando ?? null);
   if (quando !== null) campos.quando = quando;
+  if (dados.tags && dados.tags.length > 0) campos.tags = dados.tags.map(validarTag);
   return campos;
 }
 

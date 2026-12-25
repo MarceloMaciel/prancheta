@@ -17,19 +17,23 @@ import {
   type EscritaAvulsa,
   edicao,
   idDaOcorrenciaUnica,
+  inclusaoDeTag,
   modoDeConclusao,
   notaDaConclusao,
   novaConclusao,
   novaTarefa,
   partesDaQuebra,
   type Quando,
+  retiradaDeTag,
   type Tarefa,
+  tagsEmUso,
 } from "@prancheta/dominio";
 import { criar, type Escrita, escrever, gravarJuntas } from "./escrita";
 import {
   lerAreaPadrao,
   lerOcorrencia,
   lerTarefa,
+  listarTarefas,
   listarTodasOcorrencias,
   ultimaOrdemDeTarefa,
 } from "./leitura";
@@ -40,13 +44,15 @@ export interface OpcoesNovaTarefa {
   areaId?: string;
   notas?: string | null;
   quando?: Quando | null;
+  tags?: readonly string[];
 }
 
 /** Cria a tarefa no fim da lista. Devolve o ID. */
 export async function criarTarefa(titulo: string, opcoes: OpcoesNovaTarefa = {}): Promise<string> {
   const areaId = opcoes.areaId ?? (await lerAreaPadrao());
   const ordem = chaveEntre(await ultimaOrdemDeTarefa(), null);
-  return criar("tarefa", novaTarefa({ titulo, areaId, ordem, notas: opcoes.notas, quando: opcoes.quando }));
+  const { notas, quando, tags } = opcoes;
+  return criar("tarefa", novaTarefa({ titulo, areaId, ordem, notas, quando, tags }));
 }
 
 async function aplicar(id: string, regra: (tarefa: Tarefa) => CamposTarefa | null): Promise<void> {
@@ -57,6 +63,29 @@ async function aplicar(id: string, regra: (tarefa: Tarefa) => CamposTarefa | nul
 
 export function editarTarefa(id: string, mudancas: EdicaoTarefa): Promise<void> {
   return aplicar(id, (t) => edicao(t, mudancas));
+}
+
+/**
+ * Mudanças de tag em fila: a lista inteira é um campo só, então cada uma tem que ler o resultado da
+ * anterior. Tocar no "×" com texto no campo "+ tag" dispara as duas quase juntas.
+ */
+let filaDeTags: Promise<unknown> = Promise.resolve();
+function naFilaDeTags(mudar: () => Promise<void>): Promise<void> {
+  const feita = filaDeTags.then(mudar);
+  filaDeTags = feita.catch(() => undefined);
+  return feita;
+}
+
+/** Põe uma tag (T2.10), com a grafia que outra tarefa já usa, se houver. */
+export function porTag(id: string, texto: string): Promise<void> {
+  return naFilaDeTags(async () => {
+    const emUso = tagsEmUso(await listarTarefas());
+    await aplicar(id, (t) => inclusaoDeTag(t, texto, emUso));
+  });
+}
+
+export function tirarTag(id: string, tag: string): Promise<void> {
+  return naFilaDeTags(() => aplicar(id, (t) => retiradaDeTag(t, tag)));
 }
 
 async function lerExistente(id: string): Promise<Tarefa> {
@@ -149,14 +178,18 @@ export async function adiarTarefa(id: string): Promise<DataLocal> {
 
 /**
  * Quebra a tarefa em partes (T2.9): cria uma tarefa por linha, na mesma área e com o mesmo
- * "quando", e só depois apaga (logicamente) a original. Se algo falhar no meio, a original fica:
+ * "quando" e as mesmas tags, e só depois apaga (logicamente) a original. Se algo falhar no meio, a original fica:
  * sobrar uma parte a mais é melhor que perder a tarefa. Devolve quantas partes foram criadas.
  */
 export async function quebrarTarefa(id: string, texto: string): Promise<number> {
   const original = await lerExistente(id);
   const partes = partesDaQuebra(texto);
   for (const titulo of partes) {
-    await criarTarefa(titulo, { areaId: original.areaId, quando: original.quando });
+    await criarTarefa(titulo, {
+      areaId: original.areaId,
+      quando: original.quando,
+      tags: original.tags,
+    });
   }
   await apagarTarefa(id);
   return partes.length;

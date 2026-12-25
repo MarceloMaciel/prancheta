@@ -334,6 +334,16 @@ button:disabled {
   background: var(--cor-texto-sobre-area);
 }
 
+.filtro-tag {
+  margin-bottom: var(--espaco-4);
+}
+
+.item-tag {
+  overflow-wrap: anywhere;
+  font-size: var(--fonte-tamanho-legenda);
+  color: var(--cor-texto-secundario);
+}
+
 .marcador-area {
   display: inline-flex;
   align-items: center;
@@ -783,7 +793,8 @@ h2.rotulo {
   outline-offset: calc(-2 * var(--borda-foco));
 }
 
-.apelidos {
+/* Chips com "×" e um campo para acrescentar: apelidos da área e tags da tarefa. */
+.fichas {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espaco-2);
@@ -792,7 +803,7 @@ h2.rotulo {
   list-style: none;
 }
 
-.apelidos .chip {
+.fichas .chip {
   padding-right: var(--espaco-1);
 }
 

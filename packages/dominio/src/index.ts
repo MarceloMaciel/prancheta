@@ -10,6 +10,7 @@ export * from "./ordem";
 export * from "./prazo";
 export * from "./recorrencia";
 export * from "./situacao";
+export * from "./tags";
 export * from "./tarefa";
 export * from "./uuid";
 

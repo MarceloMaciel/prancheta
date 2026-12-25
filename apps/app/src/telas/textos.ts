@@ -42,6 +42,11 @@ export function resumoDoFiltro(
   return `${plural(visiveis, palavras.um, palavras.varios)} em ${nome}.${resto}`;
 }
 
+/** Complemento do resumo com o filtro de tag ligado (T2.10): diz quantas ele esconde. */
+export function resumoDaTag(tag: string, escondidas: number): string {
+  return `Só com #${tag}${escondidas > 0 ? `; mais ${escondidas} sem essa tag` : ""}.`;
+}
+
 /** "3/5 nesta semana" */
 export function textoDoProgresso(feitas: number, meta: number, periodo: "semana" | "mes"): string {
   return `${feitas}/${meta} ${periodo === "semana" ? "nesta semana" : "neste mês"}`;
