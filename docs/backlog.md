@@ -8,6 +8,30 @@
 
 ---
 
+## Pendências do autor
+
+Só o que depende do autor: decisões ainda não tomadas e ações que ninguém mais pode fazer. **Toda decisão importante adiada entra aqui**, com o prazo ou o momento em que passa a fazer falta. Ao resolver: marcar `[x]` com a data e registrar a decisão no item de origem (e no §13 da arquitetura, se for técnica).
+
+### Ações
+
+- [ ] **Copiar a chave de assinatura do Android** (`%USERPROFILE%\.android\debug.keystore`) para um lugar seguro e privado, nunca no repositório. Sem ela, o app do celular só se atualiza desinstalando, o que apaga as tarefas. *Quando: o quanto antes; no máximo, antes de formatar ou trocar de PC.*
+- [ ] **Conferir o login do Drive** sem novo login (S2.1). *Quando: a partir de 2027-01-02; antes da Y3.3.*
+- [ ] **Passar pelos roteiros da sprint 2** que pedem mais do que ver a tela: tags (T2.10), nota ao concluir e TalkBack (T2.13), virada do dia (T2.8). As telas em geral já foram conferidas em 2026-12-25. *Quando: para fechar a sprint 2.*
+- [ ] **Rodar o workflow Instaladores** no GitHub e abrir o app instalado no Windows (F2.0). *Quando: depois de decidir sobre o APK, abaixo.*
+
+### Decisões
+
+- [ ] **APK pelo GitHub (F2.0): agora ou só na P8.4?** Agora exige pôr a chave de testes como segredo do GitHub. *Recomendação: P8.4; até lá, o APK sai do PC.* *Quando: para fechar a F2.0.*
+- [ ] **Troca para a chave de assinatura definitiva (P8.4).** Exige desinstalar o app do celular, então a sync (sprint 3) ou exportar e importar (R7.2) tem que estar pronta e testada antes. *Quando: P8.4.*
+- [ ] **Distribuir o app?** Hoje o MVP é só do autor. Se sim: chave definitiva, projeto "Externo" no Google e publicar as páginas de `site/` (arquitetura §9). *Quando: depois do MVP.*
+- [ ] **Rotina (H5.8):** a que horas começa cada parte do dia; horário do aviso por aparelho ou sincronizado; o que acontece com o item da manhã quando chega a tarde (*proposta: fica recolhido, sem marca, até o fim do dia*). *Quando: início da sprint 5.*
+- [ ] **Tags com `#` na captura (C5.1):** como diferenciar de área (`#trabalho`) e como escrever tag com espaço. *Quando: início da sprint 5.*
+- [ ] **Hábitos (H5.5):** precisa de um jeito de esconder um hábito da tela? *Proposta: não no MVP.* *Quando: início da sprint 5.*
+- [ ] **Compromisso ligado a hábito (H5.6):** vale também para eventos do Google Calendar? *Proposta: sim, a ligação é local.* *Quando: início da sprint 5.*
+- [ ] **Tamanho máximo de anexo (N6.7).** *Proposta: 10 MB por arquivo.* *Quando: início da sprint 6.*
+
+---
+
 ## Sprint 1 — Fundação + spike
 
 **Status: fechada em 2026-12-13.** Spike e fundação entregues; *go* para o Tauri. Ficaram o refresh token da S1.3 (conferência marcada para 2026-12-20) e o design (D1.1, o restante da D1.2 e a D1.3), que passam para a sprint 2.
@@ -224,11 +248,11 @@
   - [ ] conferir no desktop e no aparelho se a fonte aparece e se o layout não quebra, porque as larguras mudam
   - Camada: `apps/app`
 
-- [~] **F2.2** O app respeita as barras do Android e aproveita telas grandes. *(Achado do autor ao conferir as telas em 2026-12-25; o resto das telas e os Ajustes estão ok.)*
+- [x] **F2.2** O app respeita as barras do Android e aproveita telas grandes. *(Achado do autor ao conferir as telas em 2026-12-25; o resto das telas e os Ajustes estão ok.)*
   - [x] Android: conteúdo fora da barra de status, da barra de navegação, do recorte da câmera e do teclado, em qualquer versão *(`MainActivity.kt`: espaço reservado no lado nativo; o APK compila)*
   - [x] desktop: com espaço, conteúdo no centro, até 120rem; Hoje, Esta semana e Algum dia em colunas; Caixa de entrada em grade; detalhe mais largo; janela pequena não muda *(`estilo.css`; visto em capturas de 1280, 1920 e 2560 px)*
   - [x] conferir no aparelho (Samsung): barras e teclado certos *(conferido pelo autor em 2026-12-25)*
-  - [ ] conferir no monitor QHD em tela cheia, com e sem o detalhe aberto
+  - [x] conferir no monitor QHD em tela cheia *(conferido pelo autor em 2026-12-25)*
   - Limitação: com o modo fixado nos Ajustes diferente do modo do sistema, a faixa das barras segue o sistema (legível, mas de outra cor).
   - Camada: `apps/app`, `apps/app/src-tauri/gen/android`
 
@@ -533,6 +557,7 @@
 - [ ] **P8.2** Corrigir os 10 piores atritos.
 - [ ] **P8.3** Desempenho: abertura a frio < 1,5 s no celular; captura até salvar < 2 s.
 - [ ] **P8.4** Empacotamento final (APK assinado, instalador Windows, AppImage).
+  - [ ] antes de trocar a chave de assinatura do APK: sync ou exportar/importar (R7.2) testado com os dados reais, porque a troca exige desinstalar e apaga os dados do celular
 - [ ] **P8.5** Revisão de segurança: nenhum segredo em log, chaves no keystore, rede só para os destinos permitidos.
 
 ---

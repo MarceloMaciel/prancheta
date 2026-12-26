@@ -10,6 +10,7 @@ Leia `docs/backlog.md` e `docs/arquitetura.md` antes de tudo. Se o argumento nã
 ## Início de sprint
 
 1. **Confira a sprint anterior:** itens não terminados voltam para esta sprint ou para o pós-MVP. Pergunte ao usuário qual dos dois, se não for óbvio.
+   Leia também **Pendências do autor**, no topo do backlog: lembre o usuário das que vencem nesta sprint e acrescente as decisões importantes que ficarem em aberto.
 2. **Para cada história**, escreva logo abaixo dela no backlog, indentado:
    - Tarefas técnicas pequenas (cabem em meio dia ou menos), como `- [ ] criar tabela ocorrencia + migração`
    - Pacote ou camada afetada (`packages/sync`, `apps/app`, `plugins/android-alarmes`…)
