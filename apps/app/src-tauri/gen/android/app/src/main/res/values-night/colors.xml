@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Igual a cor.fundo no modo escuro (design/tokens); src/tema.test.ts confere. -->
+    <color name="fundo">#14161D</color>
+</resources>

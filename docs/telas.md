@@ -16,6 +16,8 @@ Não cabe uma sexta aba. Por isso, **Ajustes não é aba**.
 
 A barra lateral tem os mesmos cinco destinos, com "Caixa de entrada" escrito por extenso, e **Ajustes no rodapé**, separado dos outros. O item ativo usa `cor.acento`.
 
+Quando a área das telas passa de 72rem (monitor grande em tela cheia), o conteúdo vai para o centro, com até 120rem: as seções de Tarefas ficam lado a lado, a Caixa de entrada vira grade e a barra de captura fica no centro. Formulários (Ajustes) continuam estreitos. Abaixo disso, uma coluna só.
+
 ## Ajustes
 
 - **Celular:** botão de ícone (Ajustes, 44×44) no **topo da tela Hoje**, à direita do filtro de área (organismo *Topo · Hoje* no Penpot). Fica só no Hoje, que é a tela inicial, para não poluir as outras.

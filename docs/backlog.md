@@ -224,6 +224,14 @@
   - [ ] conferir no desktop e no aparelho se a fonte aparece e se o layout não quebra, porque as larguras mudam
   - Camada: `apps/app`
 
+- [~] **F2.2** O app respeita as barras do Android e aproveita telas grandes. *(Achado do autor ao conferir as telas em 2026-12-25; o resto das telas e os Ajustes estão ok.)*
+  - [x] Android: conteúdo fora da barra de status, da barra de navegação, do recorte da câmera e do teclado, em qualquer versão *(`MainActivity.kt`: espaço reservado no lado nativo; o APK compila)*
+  - [x] desktop: com espaço, conteúdo no centro, até 120rem; Hoje, Esta semana e Algum dia em colunas; Caixa de entrada em grade; detalhe mais largo; janela pequena não muda *(`estilo.css`; visto em capturas de 1280, 1920 e 2560 px)*
+  - [x] conferir no aparelho (Samsung): barras e teclado certos *(conferido pelo autor em 2026-12-25)*
+  - [ ] conferir no monitor QHD em tela cheia, com e sem o detalhe aberto
+  - Limitação: com o modo fixado nos Ajustes diferente do modo do sistema, a faixa das barras segue o sistema (legível, mas de outra cor).
+  - Camada: `apps/app`, `apps/app/src-tauri/gen/android`
+
 - [~] **T2.1** Como usuário, quero criar, editar, concluir e apagar tarefas, para registrar o que preciso fazer.
   - Concluir tem desfazer. Apagar é lógico.
   - [x] `packages/dominio`: tipo `Tarefa` e validações (título não vazio, área obrigatória, `ordem` por índice fracionário)

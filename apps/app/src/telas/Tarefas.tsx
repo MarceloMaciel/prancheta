@@ -143,7 +143,7 @@ export function Tarefas({ dados, aoConcluir, aoAbrir, aoEditar }: Props) {
           toque traz para Hoje, Esta semana ou Algum dia.
         </p>
       )}
-      {(["hoje", "semana", "algum_dia", "sem_quando"] as const).map(secao)}
+      <div className="secoes">{(["hoje", "semana", "algum_dia", "sem_quando"] as const).map(secao)}</div>
     </>
   );
 }

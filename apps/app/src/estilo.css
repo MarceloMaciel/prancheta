@@ -291,12 +291,58 @@ button:disabled {
     max-width: 44rem;
   }
 
+  /* Largura que sobra para as telas: o painel de detalhe aberto também conta. */
+  .principal {
+    container: principal / inline-size;
+  }
+
   .painel-detalhe {
     position: static;
-    width: 26rem;
+    width: clamp(26rem, 24vw, 36rem);
     flex: none;
     background: var(--cor-fundo);
     border-left: var(--borda-fina) solid var(--cor-borda-sutil);
+  }
+}
+
+/* ---------- Telas grandes (monitor QHD, 4K): conteúdo no centro e listas em colunas ---------- */
+
+@container principal (min-width: 72rem) {
+  .principal-rolagem {
+    padding-inline: max(var(--espaco-8), (100cqi - 120rem) / 2);
+  }
+
+  .principal-rolagem > * {
+    max-width: none;
+  }
+
+  /* Formulário não ganha nada com a largura: só vai para o centro. */
+  .principal-rolagem > .ajustes {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  .secoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+    column-gap: var(--espaco-6);
+    align-items: start;
+  }
+
+  /* Lado a lado, os títulos se alinham mesmo na seção sem botão. */
+  .secoes .secao-topo {
+    align-items: center;
+    min-height: var(--tamanho-alvo-toque);
+  }
+
+  .principal-rolagem .lista-cartoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  }
+
+  .principal .barra-captura {
+    width: calc(100% - 2 * var(--espaco-8));
+    margin-inline: auto;
   }
 }
 
