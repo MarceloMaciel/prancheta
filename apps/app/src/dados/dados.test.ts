@@ -242,3 +242,41 @@ describe("toque duplo em concluir (T2.13)", () => {
     expect(await Promise.all([umaPorVez("a", ok(1)), umaPorVez("b", ok(2))])).toEqual([1, 2]);
   });
 });
+
+describe("aplicarOperacoes", () => {
+  const FUTURO = Date.now() + 60_000; // o outro aparelho está um minuto adiantado
+  const HLC_REMOTO = `${String(FUTURO).padStart(15, "0")}:00000:outro`;
+  const remota = (id: string, campo: string, valor: unknown) => ({
+    id: uuidv7(),
+    entidade: "tarefa",
+    entidade_id: id,
+    campo,
+    valor: JSON.stringify(valor),
+    hlc: HLC_REMOTO,
+    aparelho_id: "outro",
+  });
+
+  it("cria o item recebido, e a próxima escrita local vence a remota", async () => {
+    const id = uuidv7();
+    await escrita.aplicarOperacoes(
+      Object.entries(camposTarefa("Do celular")).map(([c, v]) => remota(id, c, v)),
+    );
+    expect(await leitura.lerTarefa(id)).toMatchObject({ titulo: "Do celular" });
+
+    await escrita.escrever("tarefa", id, { titulo: "Do PC" });
+    expect((await leitura.lerTarefa(id))?.titulo).toBe("Do PC");
+    expect((operacoes().at(-1)?.hlc ?? "") > HLC_REMOTO).toBe(true);
+  });
+
+  it("entra na fila das escritas locais e não trava a fila se falhar", async () => {
+    const id = uuidv7();
+    const criada = escrita.criar("tarefa", camposTarefa("Local"), id);
+    const aplicada = escrita.aplicarOperacoes([remota(id, "titulo", "Do celular")]);
+    await Promise.all([criada, aplicada]);
+    expect((await leitura.lerTarefa(id))?.titulo).toBe("Do celular");
+
+    await expect(escrita.aplicarOperacoes([remota(id, "hlc", "x")])).rejects.toThrow(/reservado/);
+    await escrita.escrever("tarefa", id, { titulo: "Depois" });
+    expect((await leitura.lerTarefa(id))?.titulo).toBe("Depois");
+  });
+});

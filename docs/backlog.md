@@ -333,17 +333,41 @@
 
 **Objetivo:** a mesma tarefa aparece no celular e no PC, criptografada na nuvem.
 
-- [ ] **Y3.1** Toda alteração gera uma operação com HLC no log local (testes de propriedade do merge).
+**Iniciada em 2026-12-25**, com a sprint 2 ainda aberta: nela só faltam conferências no desktop e no aparelho, o segredo do F2.0, a S2.1 (2027-01-02) e o design (D2.1, D2.4).
+
+**Ordem de ataque (por risco):** Y3.1 (merge) → Y3.6 (cripto e formato do arquivo, antes de gravar o primeiro log no destino) → Y3.2 e Y3.8 (pasta local, rodada de sync completa) → Y3.4 e Y3.5 → Y3.3 (Drive) → Y3.7 e Y3.9 (interface, depende da D2.4).
+
+- [x] **Y3.1** Toda alteração gera uma operação com HLC no log local (testes de propriedade do merge).
+  - [x] escrita local grava a operação junto da linha *(feito na O2.0)*
+  - [x] merge: `montarLoteMerge` guarda as operações recebidas no log e atualiza as linhas pelo maior HLC de cada campo *(`packages/sync/src/merge.ts`, 2026-12-25)*
+  - [x] ponto de entrada no app, na mesma fila das escritas locais *(`aplicarOperacoes`, `dados/escrita.ts`; ninguém chama ainda, a rodada de sync chega na Y3.2)*
+  - [x] testes de propriedade: 60 simulações com semente fixa, 3 aparelhos de relógios desajustados e entrega fora de ordem e repetida; todos chegam ao mesmo banco *(`merge.test.ts`, com o SQLite do Node)*
+  - Camada: `packages/sync`, `apps/app/src/dados`
 - [ ] **Y3.2** Interface `ProvedorArmazenamento` + provedor **Pasta local**.
+  - [ ] interface e provedor em memória para os testes
+  - [ ] rodada de sync em TS puro: enviar as próprias operações num arquivo `<seq>.bin`, ler `<seq+1>.bin` dos outros e aplicar; interromper no meio e repetir não perde nem duplica
+  - [ ] migração nova: último `seq` lido de cada aparelho e até onde as próprias já foram enviadas (local, fora da sync)
+  - [ ] provedor Pasta local no desktop (comandos Rust, só dentro da pasta escolhida) e no Android (plugin SAF do spike S1.5)
+  - [ ] depois de o app ganhar uma migração, reaplicar o próprio log para os campos que ele ainda não conhecia *(o merge já aceita; falta quem chame)*
+  - Camada: `packages/sync`, `apps/app/src-tauri`, `plugins/`
+  - Riscos: um arquivo lido pela metade (a pasta pode ser sincronizada por outra ferramenta) não pode avançar o `seq`.
 - [ ] **Y3.3** Provedor **Google Drive** (`drive.file`).
   - [ ] autorização perdida (revogada, expirada, 6 meses sem uso) não trava o app: ele continua local, mostra um aviso discreto com "Entrar de novo" e envia depois o que ficou pendente
   - [ ] credenciais do Google num ponto só de configuração, para trocar de projeto se o app for distribuído (arquitetura §9)
 - [ ] **Y3.4** Como usuário, quero que alterações em campos diferentes do mesmo item, feitas offline em dois aparelhos, **não se percam**.
-  - [ ] uma operação que chega **antes da criação do item** não se perde: o aparelho C lê o log de B (que renomeou a tarefa) antes do log de A (que a criou), e o título final é o de B. Caminhos: aplicar as operações de todos os logs ordenadas por HLC em cada rodada, ou guardar as de itens ainda desconhecidos numa tabela de pendentes até o item chegar. O merge por `UPDATE` condicional sozinho perde essa alteração em silêncio, porque `titulo`, `area_id` e `ordem` são `NOT NULL` e não há linha provisória *(revisão da F1.3)*
-  - [ ] teste de propriedade: as mesmas operações aplicadas em qualquer ordem dão o mesmo banco
+  - [x] uma operação que chega **antes da criação do item** não se perde: o aparelho C lê o log de B (que renomeou a tarefa) antes do log de A (que a criou), e o título final é o de B. Caminhos: aplicar as operações de todos os logs ordenadas por HLC em cada rodada, ou guardar as de itens ainda desconhecidos numa tabela de pendentes até o item chegar. O merge por `UPDATE` condicional sozinho perde essa alteração em silêncio, porque `titulo`, `area_id` e `ordem` são `NOT NULL` e não há linha provisória *(revisão da F1.3)* *(feito na Y3.1: o próprio log guarda as que esperam, sem tabela de pendentes, §13)*
+  - [x] teste de propriedade: as mesmas operações aplicadas em qualquer ordem dão o mesmo banco *(feito na Y3.1)*
+  - [ ] valor que esta versão do app não aceita (ex.: um `quando` novo, recusado pelo `CHECK`) não trava a sync: hoje desfaz o lote inteiro
+  - [ ] conferir entre o desktop e o aparelho, offline nos dois, depois da Y3.2
 - [ ] **Y3.5** Como usuário, quando eu editar o mesmo campo em dois aparelhos offline, quero que a mais recente prevaleça e que a **outra fique no histórico**, com um aviso.
   - [ ] um aparelho com o **relógio muito adiantado** (ex.: data em 2030) não vence para sempre nem arrasta o relógio dos outros: `receber` do HLC tem um limite de desvio, e a operação além do limite gera aviso em vez de ser aplicada em silêncio *(revisão da F1.3; hoje `receber` aceita qualquer HLC)*
+  - [ ] as perdedoras já ficam no log local (Y3.1); falta distinguir conflito de edição comum, mostrar o histórico e avisar
 - [ ] **Y3.6** Como usuário, quero que meus dados na nuvem fiquem **criptografados** com minha senha.
+  - [ ] `packages/cripto`: chave mestra aleatória, embrulhada por chave derivada da senha (Argon2id); blobs com XChaCha20-Poly1305 (§6)
+  - [ ] formato versionado do arquivo de log, com o caminho autenticado, para um arquivo trocado de lugar ser recusado
+  - [ ] chave mestra no keystore do sistema, no Windows, no Linux e no Android (invariante 4)
+  - [ ] testes com vetores conhecidos: senha errada, arquivo alterado e arquivo truncado
+  - Riscos: a biblioteca (libsodium em WASM ou no Rust) precisa de avaliação e registro no §13; medir o Argon2id no aparelho.
 - [ ] **Y3.7** Como usuário, quero uma **chave de recuperação** no onboarding.
 - [ ] **Y3.8** Tabela `espaco` com `provedores[]` e um espaço padrão (sem interface de usuário para múltiplos espaços ainda). *(Tabela e espaço padrão com ID fixo já existem desde a F1.3; falta a interface `ProvedorArmazenamento` ligada a eles.)*
 - [ ] **Y3.9** Sincronizar ao abrir o app, ao voltar ao primeiro plano e com um botão manual. Indicador de status discreto.

@@ -50,6 +50,13 @@ export function compararHlc(a: HlcTexto, b: HlcTexto): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** O maior HLC de uma lista, ou `undefined` se ela for vazia. */
+export function maiorHlc(hlcs: Iterable<HlcTexto>): HlcTexto | undefined {
+  let maior: HlcTexto | undefined;
+  for (const hlc of hlcs) if (maior === undefined || hlc > maior) maior = hlc;
+  return maior;
+}
+
 export interface OpcoesRelogio {
   aparelhoId: string;
   /** Último HLC emitido ou recebido por este aparelho, persistido entre aberturas do app. */

@@ -10,8 +10,11 @@ import {
   criarRelogio,
   type HlcTexto,
   type Mudancas,
+  maiorHlc,
   montarLoteAlteracao,
   montarLoteCriacao,
+  montarLoteMerge,
+  type Operacao,
   type Relogio,
 } from "@prancheta/sync";
 import { invoke } from "@tauri-apps/api/core";
@@ -124,6 +127,24 @@ export async function gravarJuntas(escritas: readonly Escrita[]): Promise<void> 
       throw new Error(`${e.entidade} ${e.id} não encontrado`);
     }
   });
+}
+
+/**
+ * Aplica operações recebidas de outros aparelhos (Y3.1). Entra na mesma fila das escritas locais,
+ * para nada mudar entre a leitura do merge e a gravação. O relógio avança só depois de gravar.
+ */
+export function aplicarOperacoes(recebidas: readonly Operacao[]): Promise<void> {
+  const vez = fila.then(async () => {
+    const { relogio } = await iniciar();
+    const db = await abrirBanco();
+    const lote = await montarLoteMerge(recebidas, (sql, args) => db.select(sql, [...args]));
+    const maior = maiorHlc(recebidas.map((op) => op.hlc));
+    if (!maior) return;
+    await executarLote(lote);
+    relogio.receber(maior);
+  });
+  fila = vez.catch(() => undefined);
+  return vez;
 }
 
 /**

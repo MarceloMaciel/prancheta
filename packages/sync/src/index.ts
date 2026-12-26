@@ -2,5 +2,6 @@
 
 export * from "./hlc";
 export * from "./lote";
+export * from "./merge";
 
 export const PACOTE = "@prancheta/sync";
